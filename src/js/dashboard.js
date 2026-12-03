@@ -98,7 +98,7 @@
     $('result-undo').hidden = !options.undo;
     force = options.force && options.force.ids.length ? options.force : null;
     $('result-force').hidden = !force;
-    if (force) $('result-force').textContent = VERBS[force.action] + C.t('d_anyway_suffix');
+    if (force) $('result-force').textContent = C.t('d_anyway_action', VERBS[force.action]);
     var skipped = options.skipped || [];
     $('result-details').hidden = !skipped.length;
     $('result-details').open = false;
@@ -149,13 +149,13 @@
     var known = chosen && chosen.dirty && !chosen.asleep ? chosen : null;
     if (known && action !== 'restore' && !(override && override.ignoreDrafts)) {
       // We already know this page has typing in it: ask once, then go ahead.
-      var go = await C.confirm({ title: VERBS[action] + ' ' + C.t('d_quote_open') + tabTitle(known) + C.t('d_quote_close') + '?', text: C.t('d_typed_confirm'), accept: VERBS[action] + C.t('d_anyway_suffix'), destructive: true });
+      var go = await C.confirm({ title: C.t('d_confirm_tab_title', VERBS[action], tabTitle(known)), text: C.t('d_typed_confirm'), accept: C.t('d_anyway_action', VERBS[action]), destructive: true });
       if (!go) return;
       override = Object.assign({}, override, { ignoreDrafts: true, confirmed: true });
     }
     if ((action === 'archive' || action === 'close') && !(override && override.confirmed)) {
       var accepted = await C.confirm({
-        title: VERBS[action] + ' ' + C.plural(ids.length, 'ui_common_tab', 'ui_common_tabs') + '?',
+        title: C.t('d_confirm_count_title', VERBS[action], C.plural(ids.length, 'ui_common_tab', 'ui_common_tabs')),
         text: action === 'archive' ? C.t('d_archive_confirm') :
           C.t('d_close_confirm'),
         accept: VERBS[action] + ' ' + C.plural(ids.length, 'ui_common_tab', 'ui_common_tabs'), destructive: action === 'close'
@@ -486,7 +486,7 @@
   }
   async function snooze(ids, value) {
     var result = await operation(value ? 'snooze.set' : 'snooze.clear', Object.assign({ tabIds: ids }, value || {}));
-    if (result) showResult(value ? C.t('d_keeping') + C.plural(result.changed.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_keeping_suffix') + until(result) + C.t('ui_common_sentence_end') : C.t('d_stopped_keeping') + C.plural(result.changed.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_stopped_keeping_suffix'));
+    if (result) showResult(value ? C.t('d_keeping', C.plural(result.changed.length, 'ui_common_tab', 'ui_common_tabs'), until(result)) : C.t('d_stopped_keeping', C.plural(result.changed.length, 'ui_common_tab', 'ui_common_tabs')));
   }
   async function assign(workspace, ids) {
     var result = await operation('workspace.assign', { id: workspace ? workspace.id : null, tabIds: ids });
@@ -567,7 +567,7 @@
     var parts = [C.plural(open.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_workspace_open') + (!open.length ? '' : asleep === 0 ? C.t('d_all_awake_paren') : asleep === open.length ? C.t('d_all_asleep_paren') : ' (' + asleep + C.t('d_asleep_count_paren'))];
     if (closed) parts.push(closed + C.t('d_saved_not_open'));
     var minutes = workspace.policy && workspace.policy.suspendMinutes;
-    if (minutes != null) parts.push(Number(minutes) === 0 ? C.t('d_never_suspends') : C.t('d_suspends_after') + timerLabel(minutes));
+    if (minutes != null) parts.push(Number(minutes) === 0 ? C.t('d_never_suspends') : C.t('d_suspends_after', timerLabel(minutes)));
     return parts.join(' · ');
   }
   function workspaceButtons(workspace, compact) {
@@ -589,7 +589,7 @@
     var woke = (result.restored || []).length + ((result.awakened && result.awakened.changed) || []).length;
     var slept = (result.changed || []).length;
     var skipped = (result.skipped || []).filter(function(row) { return !(row.reasons || []).every(function(reason) { return IGNORED.includes(reason); }); });
-    if (!result.switched) return showResult(C.t('d_could_not_switch') + workspace.name + '. ' + ((result.errors || [])[0] && result.errors[0].reasons ? result.errors[0].reasons.join(', ') : C.t('d_tabs_not_opened')), { error: true, skipped: skipped });
+    if (!result.switched) return showResult(C.t('d_could_not_switch', workspace.name, (result.errors || [])[0] && result.errors[0].reasons ? result.errors[0].reasons.join(', ') : C.t('d_tabs_not_opened')), { error: true, skipped: skipped });
     var text = C.t('d_switched_to') + workspace.name + C.t('ui_common_sentence_end');
     if (woke) text += C.t('d_woke_prefix') + C.plural(woke, 'ui_common_tab', 'ui_common_tabs') + C.t('ui_common_sentence_end');
     if (slept) text += C.t('d_put_from_other', C.plural(slept, 'ui_common_tab', 'ui_common_tabs'));
@@ -600,14 +600,14 @@
     var result = await operation('workspace.hibernate', { id: workspace.id }, trigger);
     if (!result) return;
     var outcome = describe('suspend', result);
-    var text = outcome.changed ? C.t('d_hibernate_result', C.plural(outcome.changed, 'ui_common_tab', 'ui_common_tabs'), workspace.name) : C.t('d_nothing_in') + workspace.name + C.t('d_needed_to_sleep');
+    var text = outcome.changed ? C.t('d_hibernate_result', C.plural(outcome.changed, 'ui_common_tab', 'ui_common_tabs'), workspace.name) : C.t('d_nothing_in_workspace', workspace.name);
     if (outcome.skipped.length) text += ' ' + C.plural(outcome.skipped.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_stayed_awake_suffix');
     showResult(text, { skipped: outcome.skipped, undo: outcome.changed > 0, force: outcome.force });
   }
   async function deleteWorkspace(workspace, trigger) {
     var targets = [['', C.t('d_no_workspace_option')]].concat(data.workspaces.filter(function(item) { return item.id !== workspace.id; }).map(function(item) { return [item.id, item.name]; }));
     var reassign = C.select(targets, '');
-    var accepted = await C.confirm({ title: C.t('d_delete_prefix') + workspace.name + '?', text: C.t('d_delete_workspace_hint'), detail: C.field(C.t('d_move_tabs_to'), reassign), accept: C.t('d_delete_workspace'), destructive: true });
+    var accepted = await C.confirm({ title: C.t('d_delete_workspace_title', workspace.name), text: C.t('d_delete_workspace_hint'), detail: C.field(C.t('d_move_tabs_to'), reassign), accept: C.t('d_delete_workspace'), destructive: true });
     if (!accepted) return;
     var result = await operation('workspace.delete', { id: workspace.id, reassignToId: reassign.value || null }, trigger);
     if (result) showResult(C.t('d_deleted') + workspace.name + C.t('ui_common_sentence_end') + (result.archivedId ? C.t('d_closed_tabs_archived') : ''));
@@ -695,7 +695,7 @@
     var label = n('input', { type: 'text', maxlength: '100', placeholder: C.t('d_snapshot_name_optional'), 'aria-label': C.t('d_snapshot_name_aria') });
     var saveButton = n('button', { type: 'submit', class: 'primary', text: C.t('d_save_snapshot_now'), 'data-busy-sensitive': '' });
     var form = n('form', { class: 'panel' }, [n('div', { class: 'inline-form' }, [label, saveButton]), n('p', { class: 'muted form-note' }, [settings.snapshotEnabled ?
-      C.t('d_auto_snapshots_on') + timerLabel(settings.snapshotIntervalMinutes) + C.t('d_keeping_last') + settings.snapshotKeep + '. ' :
+      C.t('d_auto_snapshots_on', timerLabel(settings.snapshotIntervalMinutes), settings.snapshotKeep) :
       C.t('d_auto_snapshots_off'), n('a', { href: 'options.html#snapshots', text: settings.snapshotEnabled ? C.t('ui_common_change') : C.t('ui_common_turn_on') })])]);
     form.addEventListener('submit', async function(event) {
       event.preventDefault();
@@ -733,7 +733,7 @@
     var result = await operation('snapshot.restore', { id: snapshot.id }, trigger);
     if (!result) return;
     var reopened = (result.created || []).length;
-    var text = reopened ? C.t('d_reopened') + C.plural(reopened, 'ui_common_tab', 'ui_common_tabs') + C.t('d_from_quote') + snapshot.label + C.t('d_quote_close') + ' ' + (reopened === 1 ? C.t('d_snapshot_asleep_single') : C.t('d_snapshot_asleep_plural')) : C.t('d_snapshot_all_open');
+    var text = reopened ? C.t('d_reopened', C.plural(reopened, 'ui_common_tab', 'ui_common_tabs'), snapshot.label, reopened === 1 ? C.t('d_snapshot_asleep_single') : C.t('d_snapshot_asleep_plural')) : C.t('d_snapshot_all_open');
     if (result.alreadyOpen && reopened) text += ' ' + C.plural(result.alreadyOpen, 'ui_common_tab', 'ui_common_tabs') + C.t('d_already_open_suffix');
     showResult(text, { skipped: result.skipped, undo: reopened > 0 });
   }

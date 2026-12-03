@@ -141,7 +141,7 @@
     els.snoozeHour.disabled = els.snoozeRestart.disabled = busy;
     els.neverSite.disabled = busy || !data || !/^https?:/i.test(tab && tab.url || '');
     els.neverSite.textContent = C.t('p_always_on_site');
-    els.neverSite.title = tab && /^https?:/i.test(tab.url) ? C.t('p_never_suspend_site') + site(tab.url) + C.t('p_automatically_suffix') : '';
+    els.neverSite.title = tab && /^https?:/i.test(tab.url) ? C.t('p_never_suspend_site', site(tab.url)) : '';
 
     var others = otherFacts();
     var awakeOthers = others.filter(function(row) { return !row.asleep; }).length;

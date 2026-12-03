@@ -1,4 +1,4 @@
-/*global gsWorkbench, gsWorkbenchActions, gsWorkbenchWorkspaces */
+/*global gsBrowser, gsWorkbench, gsWorkbenchActions, gsWorkbenchWorkspaces */
 // Local session snapshots: save, schedule, compare and restore. Snapshots record
 // tab URLs and organization only, never page contents.
 // eslint-disable-next-line no-unused-vars
