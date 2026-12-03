@@ -3,6 +3,7 @@
   'use strict';
   legacyUi.localise(document);
   var C = workbenchClient, n = C.node;
+  var FIELD_KEYS = { url: 'd_field_url', title: 'd_field_title', window: 'd_field_window', index: 'd_field_index', pinned: 'd_field_pinned', asleep: 'd_field_asleep', group: 'd_field_group', workspace: 'd_field_workspace' };
   var VIEWS = {
     tabs: [C.t('d_view_tabs'), C.t('d_view_tabs_desc')],
     duplicates: [C.t('d_view_duplicates'), C.t('d_view_duplicates_desc')],
@@ -105,7 +106,7 @@
     $('result-summary').textContent = C.t(skipped.length === 1 ? 'ui_common_see_why' : 'ui_common_see_why_count', skipped.length);
     $('result-reasons').replaceChildren.apply($('result-reasons'), skipped.map(function(row) {
       var saved = row.entry || {};
-      return n('li', {}, [n('strong', { text: row.title || saved.title || row.originalUrl || saved.originalUrl || C.t('ui_common_tab_label') }), n('span', { text: (row.reasons || [row.reason || C.t('ui_common_unavailable')]).map(C.reasonText).join(', ') })]);
+      return n('li', {}, [n('strong', { text: row.title || saved.title || row.originalUrl || saved.originalUrl || C.t('ui_common_tab_label') }), n('span', { text: (row.reasons || [row.reason || C.t('ui_common_unavailable')]).map(C.reasonText).join(C.t('ui_common_comma')) })]);
     }));
   }
   function errorResult(error) { showResult(error && error.message || String(error), { error: true }); }
@@ -120,7 +121,7 @@
     if (single) {
       var name = C.t('d_quote_open') + tabTitle(single) + C.t('d_quote_close');
       if (unsaved.length) return { text: name + C.t('d_unsaved_single'), skipped: [], changed: changed, force: force };
-      if (skipped.length) return { text: name + C.t('d_left_as_was') + (skipped[0].reasons || [skipped[0].reason]).map(C.reasonText).join(', ').toLowerCase() + C.t('ui_common_sentence_end'), skipped: [], changed: changed, force: null };
+      if (skipped.length) return { text: name + C.t('d_left_as_was') + (skipped[0].reasons || [skipped[0].reason]).map(C.reasonText).join(C.t('ui_common_comma')).toLowerCase() + C.t('ui_common_sentence_end'), skipped: [], changed: changed, force: null };
       if (changed) return { text: done + ' ' + name + C.t('ui_common_sentence_end'), skipped: [], changed: changed, force: null };
     }
     var text = changed ? done + ' ' + C.plural(changed, 'ui_common_tab', 'ui_common_tabs') + C.t('ui_common_sentence_end') : C.t('ui_common_nothing_changed');
@@ -546,7 +547,7 @@
       group.tabs.forEach(function(row) {
         var input = n('input', { type: 'radio', name: 'duplicate-' + index, value: row.id, checked: keep === row.id });
         input.addEventListener('change', function() { duplicateChoice.set(key, row.id); });
-        var facts = [windowLabels().get(row.windowId), C.t('d_tab_fact') + (Number(row.index) + 1), row.asleep ? 'asleep' : 'awake'];
+        var facts = [windowLabels().get(row.windowId), C.t('d_tab_fact') + (Number(row.index) + 1), row.asleep ? C.t('d_asleep_fact') : C.t('d_awake_fact')];
         if (row.pinned) facts.push(C.t('d_pinned_fact'));
         if (row.dirty) facts.push(C.t('d_has_unsaved_typing'));
         if (row.id === group.recommendedSurvivorId) facts.push(C.t('d_recommended_fact'));
@@ -589,7 +590,7 @@
     var woke = (result.restored || []).length + ((result.awakened && result.awakened.changed) || []).length;
     var slept = (result.changed || []).length;
     var skipped = (result.skipped || []).filter(function(row) { return !(row.reasons || []).every(function(reason) { return IGNORED.includes(reason); }); });
-    if (!result.switched) return showResult(C.t('d_could_not_switch', workspace.name, (result.errors || [])[0] && result.errors[0].reasons ? result.errors[0].reasons.join(', ') : C.t('d_tabs_not_opened')), { error: true, skipped: skipped });
+    if (!result.switched) return showResult(C.t('d_could_not_switch', workspace.name, (result.errors || [])[0] && result.errors[0].reasons ? result.errors[0].reasons.map(C.reasonText).join(C.t('ui_common_comma')) : C.t('d_tabs_not_opened')), { error: true, skipped: skipped });
     var text = C.t('d_switched_to') + workspace.name + C.t('ui_common_sentence_end');
     if (woke) text += C.t('d_woke_prefix') + C.plural(woke, 'ui_common_tab', 'ui_common_tabs') + C.t('ui_common_sentence_end');
     if (slept) text += C.t('d_put_from_other', C.plural(slept, 'ui_common_tab', 'ui_common_tabs'));
@@ -753,7 +754,7 @@
         [[C.t('ui_common_added'), diff.added], [C.t('ui_common_removed'), diff.removed]].forEach(function(pair) {
           if (pair[1].length) parts.push(n('h3', { text: pair[0] }), n('ul', { class: 'record-tabs' }, pair[1].map(function(entry) { return n('li', { text: tabTitle(entry) + ' — ' + site(entry.originalUrl || entry.url) }); })));
         });
-        if (diff.changed.length) parts.push(n('h3', { text: C.t('ui_common_moved_or_changed') }), n('ul', { class: 'record-tabs' }, diff.changed.map(function(change) { return n('li', { text: tabTitle(change.after) + ' — ' + change.fields.join(', ') }); })));
+        if (diff.changed.length) parts.push(n('h3', { text: C.t('ui_common_moved_or_changed') }), n('ul', { class: 'record-tabs' }, diff.changed.map(function(change) { return n('li', { text: tabTitle(change.after) + ' — ' + change.fields.map(function(field) { return FIELD_KEYS[field] ? C.t(FIELD_KEYS[field]) : field; }).join(C.t('ui_common_comma')) }); })));
         output.replaceChildren.apply(output, parts);
       } catch (error) { output.replaceChildren(n('p', { class: 'error-text', text: error.message })); }
     }), output]);

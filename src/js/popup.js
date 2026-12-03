@@ -176,7 +176,7 @@
       els.resultSummary.textContent = skipped.length === 1 ? C.t(options.action === 'restore' ? 'p_why_stayed_asleep' : 'p_why_stayed_awake') : C.t('ui_common_see_why');
       els.resultReasons.replaceChildren.apply(els.resultReasons, skipped.map(function(row) {
         return C.node('li', {}, [C.node('strong', { text: row.title || row.originalUrl || row.url || C.t('ui_common_tab_label') }),
-          C.node('span', { text: (row.reasons || [row.reason || C.t('ui_common_unavailable')]).map(C.reasonText).join(', ') })]);
+          C.node('span', { text: (row.reasons || [row.reason || C.t('ui_common_unavailable')]).map(C.reasonText).join(C.t('ui_common_comma')) })]);
       }));
     }
   }
@@ -197,7 +197,7 @@
       return { text: C.t('p_typed_result'), skipped: [], changed: changed, unsaved: unsaved };
     }
     if (single) {
-      var why = skipped.length ? (skipped[0].reasons || [skipped[0].reason]).map(C.reasonText).join(', ') : detail.errors.length ? String(detail.errors[0].error || detail.errors[0].message || detail.errors[0]) : '';
+      var why = skipped.length ? (skipped[0].reasons || [skipped[0].reason]).map(C.reasonText).join(C.t('ui_common_comma')) : detail.errors.length ? String(detail.errors[0].error || detail.errors[0].message || detail.errors[0]) : '';
       text = changed ? (action === 'suspend' ? C.t('p_this_tab_asleep') : C.t('p_this_tab_awake')) :
         C.t('p_this_tab_prefix') + stayed + (why ? C.t('ui_common_colon') + why.charAt(0).toLowerCase() + why.slice(1) : '') + C.t('ui_common_sentence_end');
       return { text: text, skipped: [], changed: changed, unsaved: [] };

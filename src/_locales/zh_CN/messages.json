@@ -923,6 +923,17 @@
     "ui_common_window_label": { "message": "窗口" },
     "ui_common_tab_label": { "message": "标签页" },
     "eng_tab_limit_label": { "message": "标签页上限" },
+    "d_field_url": { "message": "网址" },
+    "d_field_title": { "message": "标题" },
+    "d_field_window": { "message": "窗口" },
+    "d_field_index": { "message": "位置" },
+    "d_field_pinned": { "message": "固定" },
+    "d_field_asleep": { "message": "冻结" },
+    "d_field_group": { "message": "分组" },
+    "d_field_workspace": { "message": "工作区" },
     "eng_unknown_browser_setting": { "message": "未知浏览器设置：{{GS_SUB_0}}" },
-    "eng_unknown_workspace_command": { "message": "未知工作区命令：{{GS_SUB_0}}" }
+    "eng_unknown_workspace_command": { "message": "未知工作区命令：{{GS_SUB_0}}" },
+    "d_asleep_fact": { "message": "已冻结" },
+    "d_awake_fact": { "message": "已唤醒" },
+    "eng_awake_tab_ceiling": { "message": "唤醒标签页上限" }
 }

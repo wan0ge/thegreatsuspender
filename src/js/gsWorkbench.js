@@ -543,7 +543,7 @@ var gsWorkbench = (() => {
         for (const row of candidates) {
           if (count <= scope.awakeTarget) break;
           const outcome = await gsWorkbenchActions.perform('suspend', [row.id], {
-            reason: scope.id ? gsBrowser.i18n.getMessage('eng_workspace_ceiling') : 'Awake-tab ceiling', recordUndo: false,
+            reason: scope.id ? gsBrowser.i18n.getMessage('eng_workspace_ceiling') : gsBrowser.i18n.getMessage('eng_awake_tab_ceiling'), recordUndo: false,
           });
           changed.push(...outcome.changed);
           skipped.push(...outcome.skipped);

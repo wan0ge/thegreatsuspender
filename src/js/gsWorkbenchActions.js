@@ -326,8 +326,8 @@ var gsWorkbenchActions = (function() {
               reasons = Array.isArray(guarded) ? guarded : [gsBrowser.i18n.getMessage('eng_guard_unverified')];
             }
             if (!reasons.length) reasons = [gsBrowser.i18n.getMessage('eng_suspend_declined')];
-            const error = noAction(reasons.join(', '));
-            error.reasons = reasons;
+            const error = withReasons(reasons);
+            error.noAction = true;
             throw error;
           }
           return success;
@@ -341,6 +341,14 @@ var gsWorkbenchActions = (function() {
   function noAction(message) {
     const error = new Error(message);
     error.noAction = true;
+    return error;
+  }
+
+  // The page maps each reason code to its own text, so the array rides along
+  // with the joined message the catch blocks fall back to.
+  function withReasons(reasons) {
+    const error = new Error(reasons.join(', '));
+    error.reasons = reasons;
     return error;
   }
 
@@ -541,11 +549,11 @@ var gsWorkbenchActions = (function() {
           throw new Error(gsBrowser.i18n.getMessage('eng_page_changed_before_execution'));
         }
         const finalReasons = gsWorkbench.getProtectionReasonsSync(finalRow, action, options);
-        if (finalReasons.length) throw new Error(finalReasons.join(', '));
+        if (finalReasons.length) throw withReasons(finalReasons);
         if (typeof options.guard === 'function') {
           const guardReasons = await options.guard(finalRow);
           if (!Array.isArray(guardReasons)) throw new Error(gsBrowser.i18n.getMessage('eng_guard_unverified'));
-          if (guardReasons.length) throw new Error(guardReasons.join(', '));
+          if (guardReasons.length) throw withReasons(guardReasons);
         }
         if (action === 'close' || action === 'archive') {
           token = await lease(finalRow, options);
@@ -560,10 +568,10 @@ var gsWorkbenchActions = (function() {
           if (typeof options.guard === 'function') {
             const guardReasons = await options.guard(latest);
             if (!Array.isArray(guardReasons)) throw new Error(gsBrowser.i18n.getMessage('eng_guard_unverified'));
-            if (guardReasons.length) throw new Error(guardReasons.join(', '));
+            if (guardReasons.length) throw withReasons(guardReasons);
           }
           const reasons = gsWorkbench.getProtectionReasonsSync(latest, action, options);
-          if (reasons.length) throw new Error(reasons.join(', '));
+          if (reasons.length) throw withReasons(reasons);
           if (token && token.expiresAt <= Date.now()) throw new Error(gsBrowser.i18n.getMessage('eng_lease_expired'));
           await api(gsBrowser.tabs, 'remove', row.id);
           await updateUndo(context, key, { status: 'changed', afterTabId: null });
@@ -759,7 +767,7 @@ var gsWorkbenchActions = (function() {
               const suspendOptions = { ...options, allowActive: true, targetStatus: 'suspended' };
               const reasons = row.asleep ? await gsWorkbench.getProtectionReasons(row, 'suspend', suspendOptions) :
                 (await inspect('suspend', row, suspendOptions)).reasons;
-              if (reasons.length) throw new Error(reasons.join(', '));
+              if (reasons.length) throw withReasons(reasons);
               await suspend(row, suspendOptions);
             } else if ((targetStatus === 'awake' && row.asleep) ||
                 (targetStatus === 'discarded' && row.status === 'suspended')) {
@@ -799,7 +807,7 @@ var gsWorkbenchActions = (function() {
             const raw = await api(gsBrowser.tabs, 'get', row.id);
             if (!raw.discarded) {
               const checked = await inspect('suspend', await readRow(row.id, row), { ...options, allowActive: true });
-              if (checked.reasons.length) throw new Error(checked.reasons.join(', '));
+              if (checked.reasons.length) throw withReasons(checked.reasons);
               let token = await lease(checked.row);
               let leaseActive = true;
               let discardReasons = [];
@@ -836,7 +844,10 @@ var gsWorkbenchActions = (function() {
                     return true;
                   },
                 });
-                if (!success) throw new Error(discardReasons.join(', ') || gsBrowser.i18n.getMessage('eng_discard_declined'));
+                if (!success) {
+                  const failed = discardReasons.length ? discardReasons : [gsBrowser.i18n.getMessage('eng_discard_declined')];
+                  throw withReasons(failed);
+                }
               } finally {
                 leaseActive = false;
                 clearInterval(renew);
@@ -1159,7 +1170,8 @@ var gsWorkbenchActions = (function() {
             });
             changed.push(...outcome.changed);
             if (!outcome.changed.includes(live.id) || outcome.skipped.some(item => item.id === live.id)) {
-              throw new Error(outcome.skipped.map(item => item.reasons.join(', ')).join('; ') || gsBrowser.i18n.getMessage('eng_created_tab_close_failed'));
+              const failed = outcome.skipped.flatMap(item => item.reasons);
+              throw withReasons(failed.length ? failed : [gsBrowser.i18n.getMessage('eng_created_tab_close_failed')]);
             }
           }
           await finishEntry(entry);

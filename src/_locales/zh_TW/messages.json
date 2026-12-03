@@ -923,6 +923,17 @@
     "ui_common_window_label": { "message": "視窗" },
     "ui_common_tab_label": { "message": "分頁" },
     "eng_tab_limit_label": { "message": "分頁上限" },
+    "d_field_url": { "message": "網址" },
+    "d_field_title": { "message": "標題" },
+    "d_field_window": { "message": "視窗" },
+    "d_field_index": { "message": "位置" },
+    "d_field_pinned": { "message": "釘選" },
+    "d_field_asleep": { "message": "凍結" },
+    "d_field_group": { "message": "群組" },
+    "d_field_workspace": { "message": "工作區" },
     "eng_unknown_browser_setting": { "message": "未知瀏覽器設定：{{GS_SUB_0}}" },
-    "eng_unknown_workspace_command": { "message": "未知工作區命令：{{GS_SUB_0}}" }
+    "eng_unknown_workspace_command": { "message": "未知工作區命令：{{GS_SUB_0}}" },
+    "d_asleep_fact": { "message": "已凍結" },
+    "d_awake_fact": { "message": "已喚醒" },
+    "eng_awake_tab_ceiling": { "message": "喚醒分頁上限" }
 }

@@ -929,6 +929,17 @@
     "ui_common_window_label": { "message": "Window" },
     "ui_common_tab_label": { "message": "Tab" },
     "eng_tab_limit_label": { "message": "The tab limit" },
+    "d_field_url": { "message": "url" },
+    "d_field_title": { "message": "title" },
+    "d_field_window": { "message": "window" },
+    "d_field_index": { "message": "index" },
+    "d_field_pinned": { "message": "pinned" },
+    "d_field_asleep": { "message": "asleep" },
+    "d_field_group": { "message": "group" },
+    "d_field_workspace": { "message": "workspace" },
     "eng_unknown_browser_setting": { "message": "Unknown browser setting: {{GS_SUB_0}}" },
-    "eng_unknown_workspace_command": { "message": "Unknown workspace command: {{GS_SUB_0}}" }
+    "eng_unknown_workspace_command": { "message": "Unknown workspace command: {{GS_SUB_0}}" },
+    "d_asleep_fact": { "message": "asleep" },
+    "d_awake_fact": { "message": "awake" },
+    "eng_awake_tab_ceiling": { "message": "Awake-tab ceiling" }
 }
