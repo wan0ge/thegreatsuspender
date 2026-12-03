@@ -7,17 +7,17 @@
   async function restore(sessionId, windowId, asleep) {
     var payload = { sessionId: sessionId, asleep: asleep };
     if (windowId !== null) payload.windowId = windowId;
-    legacyUi.status(asleep ? 'Opening saved tabs suspended…' : 'Restoring saved tabs…');
+    legacyUi.status(asleep ? C.t('h_opening_suspended') : C.t('h_restoring_saved'));
     var result = await C.request('legacy.sessions.restore', payload);
-    legacyUi.status(C.resultText(result, 'Saved tabs restored.'), 'success');
+    legacyUi.status(C.resultText(result, C.t('h_saved_tabs_restored')), 'success');
     var host = document.getElementById('session-operation-result');
-    C.renderResult(host, result, 'Saved tabs restored.');
+    C.renderResult(host, result, C.t('h_saved_tabs_restored'));
   }
 
   async function populateSession(container, sessionId) {
     var contents = container.querySelector('.sessionContents');
     var session = await C.request('legacy.sessions.get', { sessionId: sessionId });
-    if (!session) throw new Error('This session no longer exists. Refresh the session list.');
+    if (!session) throw new Error(C.t('h_session_gone'));
     var fragment = document.createDocumentFragment();
     (session.windows || []).forEach(function(window, index) {
       var windowData = Object.assign({}, window, { sessionId: sessionId });
@@ -32,7 +32,7 @@
           var result = await C.request('legacy.sessions.removeTab', { sessionId: sessionId, windowId: window.id, tabId: tab.id });
           if (!result) expanded.delete(sessionId);
           await render();
-          legacyUi.status('Tab removed from the saved session. Open browser tabs are unchanged.', 'success');
+          legacyUi.status(C.t('h_tab_removed'), 'success');
         });
         fragment.appendChild(row);
       });
@@ -41,7 +41,7 @@
     contents.hidden = false;
     container.querySelectorAll('.sessionLink, .sessionIcon').forEach(function(control) { control.setAttribute('aria-expanded', 'true'); });
     var icon = container.querySelector('.sessionIcon');
-    icon.classList.remove('icon-plus-squared-alt'); icon.classList.add('icon-minus-squared-alt'); icon.setAttribute('aria-label', 'Collapse session');
+    icon.classList.remove('icon-plus-squared-alt'); icon.classList.add('icon-minus-squared-alt'); icon.setAttribute('aria-label', C.t('h_collapse_session'));
   }
 
   async function toggle(container, sessionId) {
@@ -50,7 +50,7 @@
       container.querySelector('.sessionContents').hidden = true;
       container.querySelectorAll('.sessionLink, .sessionIcon').forEach(function(control) { control.setAttribute('aria-expanded', 'false'); });
       var icon = container.querySelector('.sessionIcon');
-      icon.classList.remove('icon-minus-squared-alt'); icon.classList.add('icon-plus-squared-alt'); icon.setAttribute('aria-label', 'Expand session');
+      icon.classList.remove('icon-minus-squared-alt'); icon.classList.add('icon-plus-squared-alt'); icon.setAttribute('aria-label', C.t('h_expand_session'));
     } else { await populateSession(container, sessionId); expanded.add(sessionId); }
   }
 
@@ -58,15 +58,15 @@
     var container = historyItems.createSessionHtml(session, true, currentSessionId);
     legacyUi.bind(container.querySelector('.sessionIcon'), function() { return toggle(container, session.sessionId); });
     legacyUi.bind(container.querySelector('.sessionLink'), function() { return toggle(container, session.sessionId); });
-    legacyUi.bind(container.querySelector('.exportLink'), async function() { await historyUtils.exportSessionWithId(session.sessionId); legacyUi.status('Session exported.', 'success'); });
+    legacyUi.bind(container.querySelector('.exportLink'), async function() { await historyUtils.exportSessionWithId(session.sessionId); legacyUi.status(C.t('h_session_exported'), 'success'); });
     legacyUi.bind(container.querySelector('.resuspendLink'), function() { return restore(session.sessionId, null, true); });
     legacyUi.bind(container.querySelector('.reloadLink'), function() { return restore(session.sessionId, null, false); });
-    legacyUi.bind(container.querySelector('.saveLink'), async function() { if (await historyUtils.saveSession(session.sessionId)) { await render(); legacyUi.status('Session saved.', 'success'); } });
-    legacyUi.bind(container.querySelector('.renameLink'), async function() { if (await historyUtils.renameSession(session)) { await render(); legacyUi.status('Session renamed.', 'success'); } });
+    legacyUi.bind(container.querySelector('.saveLink'), async function() { if (await historyUtils.saveSession(session.sessionId)) { await render(); legacyUi.status(C.t('h_session_saved'), 'success'); } });
+    legacyUi.bind(container.querySelector('.renameLink'), async function() { if (await historyUtils.renameSession(session)) { await render(); legacyUi.status(C.t('h_session_renamed'), 'success'); } });
     legacyUi.bind(container.querySelector('.deleteLink'), async function() {
       if (!window.confirm(chrome.i18n.getMessage('js_history_confirm_delete'))) return;
       await C.request('legacy.sessions.delete', { sessionId: session.sessionId });
-      expanded.delete(session.sessionId); await render(); legacyUi.status('Session deleted. Open browser tabs are unchanged.', 'success');
+      expanded.delete(session.sessionId); await render(); legacyUi.status(C.t('h_session_deleted'), 'success');
     });
     return container;
   }
@@ -88,7 +88,7 @@
       });
       result.saved.forEach(function(session) { var element = createSession(session); saved.appendChild(element); sessions.push([element, session.sessionId]); });
       await Promise.all(sessions.filter(function(item) { return expanded.has(item[1]); }).map(function(item) { return populateSession(item[0], item[1]); }));
-      [[current, 'No current session is recorded yet.'], [recent, 'No previous sessions.'], [saved, 'No saved sessions. Save a current or recent session, or import a text file.']].forEach(function(item) { if (!item[0].childElementCount) item[0].appendChild(C.node('p', { class: 'lesserText', text: item[1] })); });
+      [[current, C.t('h_no_current_session')], [recent, C.t('h_no_previous_sessions')], [saved, C.t('h_no_saved_sessions')]].forEach(function(item) { if (!item[0].childElementCount) item[0].appendChild(C.node('p', { class: 'lesserText', text: item[1] })); });
       legacyUi.restoreFocus(focus);
     } finally { rendering = false; if (renderAgain) { renderAgain = false; render().catch(legacyUi.error); } }
   }
@@ -98,7 +98,7 @@
     content.prepend(C.node('div', { id: 'session-operation-result', role: 'status', 'aria-live': 'polite', hidden: true }));
     legacyUi.bind(document.getElementById('importSession'), function() { document.getElementById('importSessionAction').click(); });
     document.getElementById('importSessionAction').addEventListener('change', async function(event) {
-      try { if (await historyUtils.importSession(event)) { await render(); legacyUi.status('Session imported.', 'success'); } }
+      try { if (await historyUtils.importSession(event)) { await render(); legacyUi.status(C.t('h_session_imported'), 'success'); } }
       catch (error) { legacyUi.error(error); }
     });
     C.subscribe(function() { render().catch(legacyUi.error); });

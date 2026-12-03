@@ -1,46 +1,47 @@
-/* global workbenchClient */
+/* global workbenchClient, legacyUi */
 (function() {
   'use strict';
+  legacyUi.localise(document);
   var C = workbenchClient, n = C.node;
-  var TIMER = [['0.33', '20 seconds'], ['1', '1 minute'], ['5', '5 minutes'], ['10', '10 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['240', '4 hours'], ['360', '6 hours'], ['720', '12 hours'], ['1440', '1 day'], ['2880', '2 days'], ['4320', '3 days'], ['10080', '1 week'], ['20160', '2 weeks'], ['0', 'Never (only when I ask)']];
+  var TIMER = [['0.33', C.t('ui_common_20_seconds')], ['1', C.t('ui_common_1_minute')], ['5', C.t('ui_common_5_minutes')], ['10', C.t('ui_common_10_minutes')], ['15', C.t('ui_common_15_minutes')], ['30', C.t('ui_common_30_minutes')], ['60', C.t('ui_common_hour')], ['120', C.t('ui_common_2_hours')], ['240', C.t('ui_common_4_hours')], ['360', C.t('ui_common_6_hours')], ['720', C.t('ui_common_12_hours')], ['1440', C.t('ui_common_1_day')], ['2880', C.t('ui_common_2_days')], ['4320', C.t('ui_common_3_days')], ['10080', C.t('ui_common_1_week')], ['20160', C.t('ui_common_2_weeks')], ['0', C.t('ui_common_never_only_on_request')]];
   var screenshotsOn = function(values) { return values.legacy.screenCapture !== '0'; };
   var SECTIONS = [
-    { id: 'suspension', title: 'Automatic suspension', text: 'Tabs you haven’t used for a while go to sleep to free up memory. Click a sleeping tab to wake it.', settings: [
-      { key: 'gsTimeToSuspend', type: 'select', options: TIMER, label: 'Suspend tabs I haven’t used for' },
-      { key: 'gsDontSuspendPinned', type: 'switch', label: 'Keep pinned tabs awake' },
-      { key: 'gsDontSuspendForms', type: 'switch', label: 'Keep tabs with unsaved typing awake', help: 'Applies when a page sees you type something. You can still suspend these tabs yourself.' },
-      { key: 'gsDontSuspendAudio', type: 'switch', label: 'Keep tabs playing audio awake' },
-      { key: 'gsDontSuspendActiveTabs', type: 'switch', label: 'Keep the tab you’re viewing in each window awake' },
-      { key: 'onlineCheck', type: 'switch', label: 'Don’t suspend while offline', help: 'A sleeping tab needs a connection to load again.' },
-      { key: 'batteryCheck', type: 'switch', label: 'Don’t suspend while plugged in' }
+    { id: 'suspension', title: C.t('o_section_suspension'), text: C.t('o_section_suspension_desc'), settings: [
+      { key: 'gsTimeToSuspend', type: 'select', options: TIMER, label: C.t('o_suspend_after') },
+      { key: 'gsDontSuspendPinned', type: 'switch', label: C.t('d_keep_pinned_awake') },
+      { key: 'gsDontSuspendForms', type: 'switch', label: C.t('d_keep_forms_awake'), help: C.t('o_forms_help') },
+      { key: 'gsDontSuspendAudio', type: 'switch', label: C.t('d_keep_audio_awake') },
+      { key: 'gsDontSuspendActiveTabs', type: 'switch', label: C.t('o_keep_active_window') },
+      { key: 'onlineCheck', type: 'switch', label: C.t('o_offline'), help: C.t('o_offline_help') },
+      { key: 'batteryCheck', type: 'switch', label: C.t('o_plugged_in') }
     ] },
-    { id: 'sites', title: 'Sites that stay awake', text: 'Tabs from these sites are never suspended automatically. You can also add the current site from the toolbar popup.', settings: [
-      { key: 'gsWhitelist', type: 'textarea', label: 'One site or address per line', help: 'For example mail.google.com, or example.com/dashboard. Advanced: a /regular expression/.' }
+    { id: 'sites', title: C.t('o_section_sites'), text: C.t('o_section_sites_desc'), settings: [
+      { key: 'gsWhitelist', type: 'textarea', label: C.t('o_whitelist_lines'), help: C.t('o_whitelist_help') }
     ], extra: whitelistTest },
-    { id: 'limit', title: 'Tab limit', text: 'When too many tabs are awake, the ones you used least recently go to sleep.', settings: [
-      { key: 'countEnabled', source: 'workbench', type: 'switch', label: 'Limit how many tabs stay awake' },
-      { key: 'awakeLimit', source: 'workbench', type: 'number', min: 2, max: 10000, label: 'Most tabs awake at once', when: function(values) { return values.workbench.countEnabled; } },
-      { key: 'awakeTarget', source: 'workbench', type: 'number', min: 1, max: 9999, label: 'Then put tabs to sleep until this many are awake', help: 'Leaves room so the limit doesn’t kick in again right away.', when: function(values) { return values.workbench.countEnabled; } }
+    { id: 'limit', title: C.t('ui_client_tab_limit'), text: C.t('o_section_limit_desc'), settings: [
+      { key: 'countEnabled', source: 'workbench', type: 'switch', label: C.t('o_limit_enabled') },
+      { key: 'awakeLimit', source: 'workbench', type: 'number', min: 2, max: 10000, label: C.t('d_most_awake'), when: function(values) { return values.workbench.countEnabled; } },
+      { key: 'awakeTarget', source: 'workbench', type: 'number', min: 1, max: 9999, label: C.t('o_awake_target'), help: C.t('o_awake_target_help'), when: function(values) { return values.workbench.countEnabled; } }
     ], extra: enforceButton },
-    { id: 'snapshots', title: 'Snapshots', text: 'A snapshot is a saved list of your open tabs, so you can reopen them after a crash or a clean-up.', settings: [
-      { key: 'snapshotEnabled', source: 'workbench', type: 'switch', label: 'Save snapshots automatically' },
-      { key: 'snapshotIntervalMinutes', source: 'workbench', type: 'select', number: true, options: [['60', 'Every hour'], ['240', 'Every 4 hours'], ['720', 'Every 12 hours'], ['1440', 'Every day'], ['10080', 'Every week']], label: 'How often', when: function(values) { return values.workbench.snapshotEnabled; } },
-      { key: 'snapshotKeep', source: 'workbench', type: 'number', min: 1, max: 100, label: 'How many to keep', help: 'Older automatic and manual snapshots are removed first.', when: function(values) { return values.workbench.snapshotEnabled; } }
-    ], extra: function(section) { section.appendChild(n('p', { class: 'form-note' }, [n('a', { href: 'dashboard.html?view=snapshots', text: 'See and restore your snapshots' })])); } },
-    { id: 'appearance', title: 'Appearance', settings: [
-      { key: 'theme', source: 'workbench', type: 'select', options: [['system', 'Match my system'], ['light', 'Light'], ['dark', 'Dark']], label: 'Theme', help: 'For the popup, the tab list and these settings.' },
-      { key: 'gsTheme', type: 'select', options: [['light', 'Light'], ['dark', 'Dark']], label: 'Sleeping tab page' },
-      { key: 'screenCapture', type: 'select', options: [['0', 'Don’t show a screenshot'], ['1', 'Show the visible part'], ['2', 'Show the whole page']], label: 'Screenshot on sleeping tabs', help: 'Screenshots make suspending slower and use more memory.' },
-      { key: 'screenCaptureForce', type: 'switch', label: 'High-quality screenshots', help: 'Sharper, but slower and heavier.', when: screenshotsOn },
-      { key: 'cleanScreencaps', type: 'switch', label: 'Hide ads in screenshots', help: 'Downloads a public ad-blocking list to filter what is captured.', when: screenshotsOn }
+    { id: 'snapshots', title: C.t('o_section_snapshots'), text: C.t('o_section_snapshots_desc'), settings: [
+      { key: 'snapshotEnabled', source: 'workbench', type: 'switch', label: C.t('o_snapshot_auto') },
+      { key: 'snapshotIntervalMinutes', source: 'workbench', type: 'select', number: true, options: [['60', C.t('o_every_hour')], ['240', C.t('o_every_4_hours')], ['720', C.t('o_every_12_hours')], ['1440', C.t('o_every_day')], ['10080', C.t('o_every_week')]], label: C.t('o_how_often'), when: function(values) { return values.workbench.snapshotEnabled; } },
+      { key: 'snapshotKeep', source: 'workbench', type: 'number', min: 1, max: 100, label: C.t('o_how_many_keep'), help: C.t('o_snapshot_keep_help'), when: function(values) { return values.workbench.snapshotEnabled; } }
+    ], extra: function(section) { section.appendChild(n('p', { class: 'form-note' }, [n('a', { href: 'dashboard.html?view=snapshots', text: C.t('o_see_snapshots') })])); } },
+    { id: 'appearance', title: C.t('o_section_appearance'), settings: [
+      { key: 'theme', source: 'workbench', type: 'select', options: [['system', C.t('o_match_system')], ['light', C.t('ui_common_light')], ['dark', C.t('ui_common_dark')]], label: C.t('ui_common_theme'), help: C.t('o_theme_help') },
+      { key: 'gsTheme', type: 'select', options: [['light', C.t('ui_common_light')], ['dark', C.t('ui_common_dark')]], label: C.t('o_sleeping_tab_page') },
+      { key: 'screenCapture', type: 'select', options: [['0', C.t('o_no_screenshot')], ['1', C.t('o_visible_part')], ['2', C.t('o_whole_page')]], label: C.t('o_screenshot'), help: C.t('o_screenshot_help') },
+      { key: 'screenCaptureForce', type: 'switch', label: C.t('o_high_quality_screenshots'), help: C.t('o_high_quality_help'), when: screenshotsOn },
+      { key: 'cleanScreencaps', type: 'switch', label: C.t('o_hide_ads'), help: C.t('o_hide_ads_help'), when: screenshotsOn }
     ] },
-    { id: 'advanced', title: 'Advanced', settings: [
-      { key: 'gsUnsuspendOnFocus', type: 'switch', label: 'Wake a sleeping tab as soon as I switch to it' },
-      { key: 'gsIgnoreCache', type: 'switch', label: 'Reload pages fresh when waking', help: 'Skips the browser cache. Slower, but always up to date.' },
-      { key: 'discardAfterSuspend', type: 'switch', label: 'Also let the browser unload sleeping tabs', help: 'Frees a little more memory; switching back to a tab takes a moment longer.' },
-      { key: 'suspendInPlaceOfDiscard', type: 'switch', label: 'Suspend tabs the browser would otherwise unload', help: 'Keeps a readable page instead of a blank tab when memory runs low.' },
-      { key: 'gsAddContextMenu', type: 'switch', label: 'Add suspend options to the right-click menu' },
-      { key: 'gsSyncSettings', type: 'switch', label: 'Sync these settings with your browser account', help: 'Can overwrite settings on your other signed-in browsers. Tabs, workspaces and snapshots never sync.' }
+    { id: 'advanced', title: C.t('o_section_advanced'), settings: [
+      { key: 'gsUnsuspendOnFocus', type: 'switch', label: C.t('o_wake_on_focus') },
+      { key: 'gsIgnoreCache', type: 'switch', label: C.t('o_reload_fresh'), help: C.t('o_reload_fresh_help') },
+      { key: 'discardAfterSuspend', type: 'switch', label: C.t('o_browser_unload'), help: C.t('o_browser_unload_help') },
+      { key: 'suspendInPlaceOfDiscard', type: 'switch', label: C.t('o_suspend_instead_of_discard'), help: C.t('o_suspend_instead_of_discard_help') },
+      { key: 'gsAddContextMenu', type: 'switch', label: C.t('o_context_menu') },
+      { key: 'gsSyncSettings', type: 'switch', label: C.t('o_sync_settings'), help: C.t('o_sync_settings_help') }
     ] }
   ];
 
@@ -71,7 +72,7 @@
     if (control.setting.type === 'switch') input.checked = !!value;
     else if (control.setting.type === 'select') {
       if (!Array.from(input.options).some(function(option) { return option.value === String(value); })) {
-        input.appendChild(n('option', { value: String(value), text: String(value) + (control.setting.number ? ' minutes' : '') }));
+        input.appendChild(n('option', { value: String(value), text: String(value) + (control.setting.number ? C.t('ui_common_minutes') : '') }));
       }
       input.value = String(value);
     } else input.value = value == null ? '' : value;
@@ -79,8 +80,8 @@
   function validate(control, value) {
     var setting = control.setting;
     if (setting.type !== 'number') return '';
-    if (!Number.isInteger(value) || value < setting.min || value > setting.max) return 'Enter a whole number from ' + setting.min + ' to ' + setting.max + '.';
-    if (setting.key === 'awakeTarget' && value >= data.settings.awakeLimit) return 'Must be fewer than the limit (' + data.settings.awakeLimit + ').';
+    if (!Number.isInteger(value) || value < setting.min || value > setting.max) return C.t('o_enter_whole_number') + setting.min + C.t('o_to_number') + setting.max + C.t('o_whole_number_dot');
+    if (setting.key === 'awakeTarget' && value >= data.settings.awakeLimit) return C.t('o_must_be_fewer') + data.settings.awakeLimit + ').';
     return '';
   }
   async function save(control) {
@@ -89,10 +90,10 @@
     if (problem) { status(control.section, problem, 'error'); return; }
     if (value === current(setting)) return;
     if (setting.key === 'gsSyncSettings' && value) {
-      var accepted = await C.confirm({ title: 'Sync these settings?', text: 'Your settings may replace the ones on your other signed-in browsers. Tabs, workspaces and snapshots never sync.', accept: 'Turn on sync' });
+      var accepted = await C.confirm({ title: C.t('o_sync_confirm'), text: C.t('o_sync_confirm_text'), accept: C.t('o_turn_on_sync') });
       if (!accepted) { write(control); return; }
     }
-    status(control.section, 'Saving…');
+    status(control.section, C.t('o_saving'));
     try {
       var patch = {}; patch[setting.key] = value;
       // Lowering the limit below the keep-awake number moves that number down with it.
@@ -100,7 +101,7 @@
       if (setting.source === 'workbench') data.settings = await C.request('settings.update', { settings: patch });
       else data.legacySettings = await C.request('legacy.update', { settings: patch });
       if (setting.key === 'theme') C.theme(value);
-      status(control.section, patch.awakeTarget !== undefined && setting.key === 'awakeLimit' ? 'Saved. Keeping ' + patch.awakeTarget + ' awake after the limit is reached.' : 'Saved', 'saved');
+      status(control.section, patch.awakeTarget !== undefined && setting.key === 'awakeLimit' ? C.t('o_saved_keeping_target', patch.awakeTarget) : C.t('ui_common_saved'), 'saved');
       controls.forEach(function(other) { if (other !== control && document.activeElement !== other.input) write(other); });
       applyDependencies();
     } catch (error) {
@@ -125,8 +126,8 @@
     var help = setting.help || '';
     var privateOnly = info.incognito && (setting.source === 'workbench' || ['gsSyncSettings', 'gsAddContextMenu'].includes(setting.key));
     var locked = managed(setting) || privateOnly;
-    if (managed(setting)) help = 'Set by your organization.';
-    else if (privateOnly) help = 'Change this from a normal (non-private) window.';
+    if (managed(setting)) help = C.t('o_managed');
+    else if (privateOnly) help = C.t('o_private_only');
     var text = n('div', { class: 'setting-text' }, [n('label', { for: id, text: setting.label }), help ? n('small', { text: help }) : null]);
     var row = n('div', { class: 'setting' + (setting.type === 'textarea' ? ' stacked' : '') + (setting.type === 'switch' ? ' is-switch' : '') }, [text, input]);
     var control = { setting: setting, input: input, row: row, section: section, locked: locked };
@@ -139,21 +140,21 @@
   }
   function whitelistTest(section) {
     var output = n('div', { class: 'form-note', role: 'status' });
-    var test = C.button('Which open tabs match?', async function() {
+    var test = C.button(C.t('o_whitelist_test'), async function() {
       try {
         var list = section.querySelector('textarea').value;
         var matches = (await C.request('legacy.whitelist.test', { whitelist: list })).tabs;
-        output.replaceChildren(n('p', { class: 'muted', text: matches.length ? matches.length + ' open ' + (matches.length === 1 ? 'tab matches' : 'tabs match') + ' this list:' : 'No open tabs match this list.' }));
-        if (matches.length) output.appendChild(n('ul', { class: 'record-tabs' }, matches.map(function(row) { return n('li', { text: (row.title || 'Untitled tab') + ' — ' + (row.originalUrl || row.url) }); })));
+        output.replaceChildren(n('p', { class: 'muted', text: matches.length ? matches.length + C.t('o_whitelist_match_count') + (matches.length === 1 ? C.t('o_whitelist_tab_matches') : C.t('o_whitelist_tabs_match')) + C.t('o_whitelist_list_suffix') : C.t('o_whitelist_no_matches') }));
+        if (matches.length) output.appendChild(n('ul', { class: 'record-tabs' }, matches.map(function(row) { return n('li', { text: (row.title || C.t('ui_common_untitled_tab')) + ' — ' + (row.originalUrl || row.url) }); })));
       } catch (error) { output.replaceChildren(n('p', { class: 'error-text', text: error.message })); }
     }, { class: 'small' });
     section.append(n('div', { class: 'button-row form-note' }, [test]), output);
   }
   function enforceButton(section) {
     var output = n('p', { class: 'form-note muted', role: 'status' });
-    var apply = C.button('Apply the limit now', async function() {
+    var apply = C.button(C.t('o_apply_limit'), async function() {
       apply.disabled = true;
-      try { output.textContent = C.resultText(await C.request('counts.enforce'), 'Done.'); }
+      try { output.textContent = C.resultText(await C.request('counts.enforce'), C.t('ui_common_done')); }
       catch (error) { output.textContent = error.message; }
       finally { apply.disabled = false; }
     }, { class: 'small' });
@@ -200,18 +201,18 @@
       if (!built) build();
       else controls.forEach(function(control) { if (document.activeElement !== control.input) write(control); });
       applyDependencies();
-      if (info.incognito) C.notice(document.getElementById('settings-notice'), 'You’re in a private window. Some settings are only available in a normal window.');
+      if (info.incognito) C.notice(document.getElementById('settings-notice'), C.t('o_private_notice'));
     } catch (error) {
       C.notice(document.getElementById('settings-notice'), error.message || String(error), 'error');
-      if (!built) document.getElementById('settings-content').replaceChildren(n('div', { class: 'empty-state' }, [n('h2', { text: 'Couldn’t load settings' }), n('p', { text: 'Reload this page to try again. Nothing was changed.' })]));
+      if (!built) document.getElementById('settings-content').replaceChildren(n('div', { class: 'empty-state' }, [n('h2', { text: C.t('o_load_settings_failed') }), n('p', { text: C.t('o_reload_no_changes_settings') })]));
     } finally {
       loading = false;
       document.getElementById('settings-content').setAttribute('aria-busy', 'false');
     }
   }
   if (new URL(location.href).searchParams.has('firstTime')) {
-    document.getElementById('settings-title').textContent = 'Welcome to The Great Suspender';
-    C.notice(document.getElementById('settings-notice'), 'Tabs you haven’t used for an hour will now go to sleep to save memory. Pin the extension to your toolbar to suspend or wake a tab with one click. Everything below is optional.', 'success');
+    document.getElementById('settings-title').textContent = C.t('o_welcome_title');
+    C.notice(document.getElementById('settings-notice'), C.t('o_welcome_text'), 'success');
   }
   C.subscribe(refresh);
   window.addEventListener('focus', refresh);

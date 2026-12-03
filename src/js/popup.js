@@ -1,6 +1,7 @@
 /* global chrome, workbenchClient, legacyUi */
 (function() {
   'use strict';
+  legacyUi.localise(document);
   var C = workbenchClient;
   var privateContext = !!(chrome.extension && chrome.extension.inIncognitoContext);
   var SUSPENDED_PAGE = chrome.runtime.getURL('suspended.html');
@@ -40,7 +41,7 @@
     var url = suspended ? hashValue(tab.url, 'uri') || hashValue(tab.url, 'url') : tab.url || tab.pendingUrl || '';
     return {
       id: tab.id, windowId: tab.windowId, url: url,
-      title: (suspended ? hashValue(tab.url, 'ttl') : tab.title) || url || 'Untitled tab',
+      title: (suspended ? hashValue(tab.url, 'ttl') : tab.title) || url || C.t('ui_common_untitled_tab'),
       asleep: suspended || !!tab.discarded,
       sleepable: suspended || /^(https?|file):/i.test(url),
     };
@@ -48,12 +49,11 @@
   function site(url) {
     try {
       var parsed = new URL(url);
-      if (parsed.protocol === 'file:') return 'Local file';
+      if (parsed.protocol === 'file:') return C.t('ui_common_local_file');
       if (!/^https?:$/.test(parsed.protocol)) return '';
       return parsed.hostname.replace(/^www\./, '') || url;
     } catch (error) { return url || ''; }
   }
-  function plural(count, word) { return count + ' ' + word + (count === 1 ? '' : 's'); }
 
   function currentFacts() { return rawCurrent ? facts(rawCurrent) : null; }
   function selectedFacts() {
@@ -73,28 +73,28 @@
     if (selected.length > 1) {
       var awake = selected.filter(function(row) { return !row.asleep; });
       return awake.length ?
-        { action: 'suspend', tabs: awake, label: 'Suspend ' + awake.length + ' selected tabs' } :
-        { action: 'restore', tabs: selected, label: 'Wake ' + selected.length + ' selected tabs' };
+        { action: 'suspend', tabs: awake, label: C.t('p_suspend_selected', awake.length) } :
+        { action: 'restore', tabs: selected, label: C.t('p_wake_selected', selected.length) };
     }
     if (!tab || !tab.sleepable) return null;
     return tab.asleep ?
-      { action: 'restore', tabs: [tab], label: 'Wake this tab' } :
-      { action: 'suspend', tabs: [tab], label: 'Suspend this tab' };
+      { action: 'restore', tabs: [tab], label: C.t('p_wake_this') } :
+      { action: 'suspend', tabs: [tab], label: C.t('p_suspend_this') };
   }
 
   function keepAwakeState() {
     var tab = currentFacts();
     if (!tab || !tab.sleepable) return null;
-    if (whitelisted) return { text: 'Always awake on ' + site(tab.url), end: 'whitelist' };
-    if (current && current.snooze) return { text: 'Kept awake ' + until(current.snooze), end: 'snooze' };
+    if (whitelisted) return { text: C.t('p_always_awake_on') + site(tab.url), end: 'whitelist' };
+    if (current && current.snooze) return { text: C.t('d_kept_awake_tag') + until(current.snooze), end: 'snooze' };
     return null;
   }
   function until(value) {
-    if (value.session) return 'until the browser restarts';
-    if (!value.until) return 'until you turn it off';
+    if (value.session) return C.t('ui_common_until_browser_restart_lower');
+    if (!value.until) return C.t('ui_common_until_off');
     var date = new Date(value.until), today = new Date();
     var time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    return date.toDateString() === today.toDateString() ? 'until ' + time : 'until ' + date.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + time;
+    return date.toDateString() === today.toDateString() ? C.t('ui_common_until_lower') + time : C.t('ui_common_until_lower') + date.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + time;
   }
 
   function render() {
@@ -102,17 +102,17 @@
     var plan = primaryPlan();
     var keep = keepAwakeState();
 
-    els.title.textContent = tab ? (current && current.title) || tab.title : 'No tab selected';
+    els.title.textContent = tab ? (current && current.title) || tab.title : C.t('p_no_tab_selected');
     els.title.title = els.title.textContent;
     els.site.textContent = tab ? site(tab.url) : '';
     if (tab && tab.url) { els.favicon.src = legacyUi.favicon(tab.url); els.favicon.hidden = false; }
     else els.favicon.hidden = true;
 
     var stateText = '', stateClass = '';
-    if (tab && !tab.sleepable) stateText = 'Browser page';
-    else if (tab && tab.asleep) { stateText = 'Asleep'; stateClass = 'is-asleep'; }
-    else if (tab && keep) { stateText = 'Kept awake'; stateClass = 'is-kept'; }
-    else if (tab) { stateText = 'Awake'; stateClass = 'is-awake'; }
+    if (tab && !tab.sleepable) stateText = C.t('p_browser_page');
+    else if (tab && tab.asleep) { stateText = C.t('d_filter_asleep'); stateClass = 'is-asleep'; }
+    else if (tab && keep) { stateText = C.t('ui_common_kept_awake'); stateClass = 'is-kept'; }
+    else if (tab) { stateText = C.t('d_filter_awake'); stateClass = 'is-awake'; }
     els.state.textContent = stateText;
     els.state.className = 'current-state ' + stateClass;
 
@@ -120,15 +120,15 @@
     // When the page already reported typing, the button itself is the confirmation.
     var unsaved = !!current && current.id === (tab && tab.id) && !current.asleep && (current.protectionReasons || []).includes(UNSAVED_REASON);
     if (plan) {
-      els.primaryLabel.textContent = plan.tabs.length === 1 && plan.action === 'suspend' && unsaved ? 'Suspend anyway' : plan.label;
+      els.primaryLabel.textContent = plan.tabs.length === 1 && plan.action === 'suspend' && unsaved ? C.t('ui_common_suspend_anyway') : plan.label;
       els.primaryIcon.setAttribute('href', plan.action === 'suspend' ? '#i-moon' : '#i-sun');
       els.shortcut.hidden = !els.shortcut.textContent || plan.tabs.length > 1;
     }
 
     // Suspending a tab yourself overrides keep-awake rules; only unsaved typing asks first.
     if (plan) els.primary.disabled = busy;
-    if (tab && !tab.sleepable) showNote('Browser pages can’t be suspended. You can still put the other tabs to sleep.', true);
-    else if (plan && plan.tabs.length === 1 && unsaved) showNote('You’ve typed something on this page that may not be saved. Suspending will lose it.');
+    if (tab && !tab.sleepable) showNote(C.t('p_browser_pages_note'), true);
+    else if (plan && plan.tabs.length === 1 && unsaved) showNote(C.t('p_typed_note'));
     else showNote('');
 
     var showKeepAwake = !!tab && tab.sleepable && (!tab.asleep || !!keep) && (!plan || plan.tabs.length === 1);
@@ -140,15 +140,15 @@
     els.snoozeHour.hidden = els.snoozeRestart.hidden = privateContext;
     els.snoozeHour.disabled = els.snoozeRestart.disabled = busy;
     els.neverSite.disabled = busy || !data || !/^https?:/i.test(tab && tab.url || '');
-    els.neverSite.textContent = 'Always on this site';
-    els.neverSite.title = tab && /^https?:/i.test(tab.url) ? 'Never suspend ' + site(tab.url) + ' automatically' : '';
+    els.neverSite.textContent = C.t('p_always_on_site');
+    els.neverSite.title = tab && /^https?:/i.test(tab.url) ? C.t('p_never_suspend_site') + site(tab.url) + C.t('p_automatically_suffix') : '';
 
     var others = otherFacts();
     var awakeOthers = others.filter(function(row) { return !row.asleep; }).length;
-    els.othersCount.textContent = !others.length ? 'No other tabs here.' :
-      awakeOthers === others.length ? plural(others.length, 'tab') + ', all awake' :
-      !awakeOthers ? plural(others.length, 'tab') + ', all asleep' :
-      plural(others.length, 'tab') + ' · ' + awakeOthers + ' awake · ' + (others.length - awakeOthers) + ' asleep';
+    els.othersCount.textContent = !others.length ? C.t('p_no_other_tabs') :
+      awakeOthers === others.length ? C.plural(others.length, 'ui_common_tab', 'ui_common_tabs') + C.t('p_all_awake_comma') :
+      !awakeOthers ? C.plural(others.length, 'ui_common_tab', 'ui_common_tabs') + C.t('p_all_asleep_comma') :
+      C.plural(others.length, 'ui_common_tab', 'ui_common_tabs') + ' · ' + awakeOthers + C.t('d_awake_muted_separator') + (others.length - awakeOthers) + C.t('d_asleep_muted_suffix');
     els.othersSuspend.disabled = busy || !awakeOthers;
     els.othersWake.disabled = busy || awakeOthers === others.length;
     // When the current tab can't sleep, "suspend the rest" becomes the main thing to do.
@@ -173,10 +173,10 @@
     els.resultDetails.hidden = !skipped.length;
     els.resultDetails.open = false;
     if (skipped.length) {
-      els.resultSummary.textContent = skipped.length === 1 ? 'Why it stayed ' + (options.action === 'restore' ? 'asleep' : 'awake') : 'See why';
+      els.resultSummary.textContent = skipped.length === 1 ? C.t(options.action === 'restore' ? 'p_why_stayed_asleep' : 'p_why_stayed_awake') : C.t('ui_common_see_why');
       els.resultReasons.replaceChildren.apply(els.resultReasons, skipped.map(function(row) {
-        return C.node('li', {}, [C.node('strong', { text: row.title || row.originalUrl || row.url || 'Tab' }),
-          C.node('span', { text: (row.reasons || [row.reason || 'Unavailable']).map(C.reasonText).join(', ') })]);
+        return C.node('li', {}, [C.node('strong', { text: row.title || row.originalUrl || row.url || C.t('ui_common_tab') }),
+          C.node('span', { text: (row.reasons || [row.reason || C.t('ui_common_unavailable')]).map(C.reasonText).join(', ') })]);
       }));
     }
   }
@@ -187,25 +187,25 @@
       return !(row.reasons || [row.reason]).every(function(reason) { return IGNORED_SKIPS.includes(reason); });
     });
     var changed = detail.changed.length;
-    var verb = action === 'suspend' ? 'Suspended' : 'Woke';
-    var stayed = action === 'suspend' ? 'stayed awake' : 'stayed asleep';
+    var verb = action === 'suspend' ? C.t('ui_common_suspended') : C.t('ui_common_woke');
+    var stayed = action === 'suspend' ? C.t('ui_common_stayed_awake') : C.t('ui_common_stayed_asleep');
     var single = tabs.length === 1 && rawCurrent && tabs[0].id === rawCurrent.id;
     // Typing the page reported is the one protection a manual action can override.
     var unsaved = action === 'suspend' ? skipped.filter(function(row) { return (row.reasons || []).includes(UNSAVED_REASON); }) : [];
     var text;
     if (single && unsaved.length) {
-      return { text: 'You’ve typed something on this page that may not be saved.', skipped: [], changed: changed, unsaved: unsaved };
+      return { text: C.t('p_typed_result'), skipped: [], changed: changed, unsaved: unsaved };
     }
     if (single) {
       var why = skipped.length ? (skipped[0].reasons || [skipped[0].reason]).map(C.reasonText).join(', ') : detail.errors.length ? String(detail.errors[0].error || detail.errors[0].message || detail.errors[0]) : '';
-      text = changed ? (action === 'suspend' ? 'This tab is asleep.' : 'This tab is awake again.') :
-        'This tab ' + stayed + (why ? ': ' + why.charAt(0).toLowerCase() + why.slice(1) : '') + '.';
+      text = changed ? (action === 'suspend' ? C.t('p_this_tab_asleep') : C.t('p_this_tab_awake')) :
+        C.t('p_this_tab_prefix') + stayed + (why ? C.t('ui_common_colon') + why.charAt(0).toLowerCase() + why.slice(1) : '') + C.t('ui_common_sentence_end');
       return { text: text, skipped: [], changed: changed, unsaved: [] };
     }
-    text = changed ? verb + ' ' + plural(changed, 'tab') + '.' : 'Nothing changed.';
-    if (skipped.length) text += ' ' + plural(skipped.length, 'tab') + ' ' + stayed + '.';
-    if (unsaved.length) text += ' ' + (unsaved.length === 1 ? 'One has' : unsaved.length + ' have') + ' unsaved typing.';
-    if (detail.errors.length) text += ' ' + plural(detail.errors.length, 'error') + '.';
+    text = changed ? verb + ' ' + C.plural(changed, 'ui_common_tab', 'ui_common_tabs') + C.t('ui_common_sentence_end') : C.t('ui_common_nothing_changed');
+    if (skipped.length) text += ' ' + C.plural(skipped.length, 'ui_common_tab', 'ui_common_tabs') + ' ' + stayed + C.t('ui_common_sentence_end');
+    if (unsaved.length) text += ' ' + C.t(unsaved.length === 1 ? 'ui_client_one_unsaved' : 'ui_client_many_unsaved', unsaved.length);
+    if (detail.errors.length) text += ' ' + C.plural(detail.errors.length, 'ui_common_error', 'ui_common_errors') + C.t('ui_common_sentence_end');
     return { text: text, skipped: skipped, changed: changed, unsaved: unsaved };
   }
 
@@ -289,7 +289,7 @@
       var commands = await C.api(chrome.commands, 'getAll', []);
       var toggle = commands.find(function(item) { return item.name === '1-suspend-tab'; });
       els.shortcut.textContent = toggle && toggle.shortcut || '';
-      els.shortcut.title = toggle && toggle.shortcut ? 'Keyboard shortcut' : '';
+      els.shortcut.title = toggle && toggle.shortcut ? C.t('p_keyboard_shortcut') : '';
       render();
     } catch (error) { /* The shortcut hint is optional. */ }
   }
@@ -304,7 +304,7 @@
   on(els.primary, function(trigger) {
     var plan = primaryPlan();
     if (!plan) return;
-    var anyway = els.primaryLabel.textContent === 'Suspend anyway';
+    var anyway = els.primaryLabel.textContent === C.t('ui_common_suspend_anyway');
     act(plan.action, plan.tabs, trigger, { explicit: true, ignoreDrafts: anyway });
   });
   on(els.othersSuspend, function(trigger) { act('suspend', otherFacts().filter(function(tab) { return !tab.asleep; }), trigger); });
@@ -333,8 +333,8 @@
   on(els.undo, function(trigger) {
     command('action.undo', {}, trigger, function(result) {
       var changed = C.collectResults(result).changed.length;
-      var text = changed ? 'Undone. ' + plural(changed, 'tab') + ' back as ' + (changed === 1 ? 'it was' : 'they were') + '.' : 'Nothing left to undo.';
-      if (result && result.remaining > 0) text += ' ' + result.remaining + ' could not be restored yet.';
+      var text = changed ? C.t('ui_common_undone') + C.plural(changed, 'ui_common_tab', 'ui_common_tabs') + C.t('d_back_as_it_was') + (changed === 1 ? C.t('ui_common_back_as_it_was') : C.t('ui_common_back_as_they_were')) + C.t('ui_common_sentence_end') : C.t('ui_common_nothing_left_to_undo');
+      if (result && result.remaining > 0) text += ' ' + result.remaining + C.t('d_could_not_restore_yet');
       return text;
     });
   });

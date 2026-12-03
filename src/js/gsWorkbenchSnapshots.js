@@ -31,19 +31,19 @@ var gsWorkbenchSnapshots = (function() {
   }
 
   function findSnapshot(id, state) {
-    if (typeof id !== 'string' || !id) throw new Error('Select a snapshot.');
+    if (typeof id !== 'string' || !id) throw new Error(gsBrowser.i18n.getMessage('eng_select_snapshot'));
     const snapshot = (state || gsWorkbench.getState()).snapshots.find(item => item.id === id);
-    if (!snapshot) throw new Error('This snapshot no longer exists.');
+    if (!snapshot) throw new Error(gsBrowser.i18n.getMessage('eng_snapshot_gone'));
     return snapshot;
   }
 
   function snapshotLabel(label, now, reason) {
-    if (label !== undefined && typeof label !== 'string') throw new Error('Snapshot name must be text.');
+    if (label !== undefined && typeof label !== 'string') throw new Error(gsBrowser.i18n.getMessage('eng_snapshot_name_text'));
     if (label && label.trim()) {
-      if (label.trim().length > 120) throw new Error('Snapshot names can have at most 120 characters.');
+      if (label.trim().length > 120) throw new Error(gsBrowser.i18n.getMessage('eng_snapshot_name_length'));
       return label.trim();
     }
-    return (reason === 'scheduled' ? 'Automatic snapshot — ' : 'Snapshot — ') + new Date(now).toLocaleString();
+    return (reason === 'scheduled' ? gsBrowser.i18n.getMessage('eng_auto_snapshot_label') : 'Snapshot — ') + new Date(now).toLocaleString();
   }
 
   function snapshotDue(state, now) {
@@ -197,7 +197,7 @@ var gsWorkbenchSnapshots = (function() {
     gsWorkbench.register('snapshot.delete', payload => gsWorkbench.update(state => {
       const snapshot = findSnapshot(payload.id, state);
       state.snapshots = state.snapshots.filter(item => item.id !== snapshot.id);
-      return { id: snapshot.id, deleted: true, summary: 'Snapshot deleted. Your open tabs were not changed.' };
+      return { id: snapshot.id, deleted: true, summary: gsBrowser.i18n.getMessage('eng_snapshot_deleted_summary') };
     }));
     gsWorkbench.register('snapshot.compare', payload => {
       const state = gsWorkbench.getState();

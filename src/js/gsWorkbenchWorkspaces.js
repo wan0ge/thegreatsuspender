@@ -34,33 +34,33 @@ var gsWorkbenchWorkspaces = (function() {
   }
 
   function name(value) {
-    if (typeof value !== 'string' || !value.trim()) throw new Error('A workspace name is required.');
+    if (typeof value !== 'string' || !value.trim()) throw new Error(gsBrowser.i18n.getMessage('eng_workspace_name_required'));
     const trimmed = value.trim();
     return trimmed;
   }
 
   function color(value) {
-    if (typeof value !== 'string' || !colors.includes(value)) throw new Error('Choose a supported native tab-group color.');
+    if (typeof value !== 'string' || !colors.includes(value)) throw new Error(gsBrowser.i18n.getMessage('eng_color_unsupported'));
     return value;
   }
 
   function policyPatch(value, existing) {
     if (value === undefined) return copy(existing || {});
     if (value === null) return {};
-    if (typeof value !== 'object' || Array.isArray(value)) throw new Error('Workspace policy must be an object.');
+    if (typeof value !== 'object' || Array.isArray(value)) throw new Error(gsBrowser.i18n.getMessage('eng_policy_object'));
     const result = Object.assign({}, existing || {});
     Object.keys(value).forEach(function(key) {
-      if (!booleanPolicies.includes(key) && !numberPolicies.includes(key)) throw new Error('Unknown workspace policy: ' + key);
+      if (!booleanPolicies.includes(key) && !numberPolicies.includes(key)) throw new Error(gsBrowser.i18n.getMessage('eng_policy_unknown') + key);
       if (value[key] === null) {
         delete result[key];
       } else if (booleanPolicies.includes(key)) {
-        if (typeof value[key] !== 'boolean') throw new Error(key + ' must be true or false.');
+        if (typeof value[key] !== 'boolean') throw new Error(key + gsBrowser.i18n.getMessage('eng_policy_boolean'));
         result[key] = value[key];
       } else {
-        if (value[key] === '' || (typeof value[key] !== 'number' && typeof value[key] !== 'string')) throw new Error(key + ' must be a number.');
+        if (value[key] === '' || (typeof value[key] !== 'number' && typeof value[key] !== 'string')) throw new Error(key + gsBrowser.i18n.getMessage('eng_policy_number'));
         const numeric = Number(value[key]);
         if (!Number.isFinite(numeric) || numeric < 0 || (key !== 'suspendMinutes' && (!Number.isInteger(numeric) || numeric < 1))) {
-          throw new Error(key + (key === 'suspendMinutes' ? ' must be a nonnegative number (0 disables the timer).' : ' must be a positive whole number.'));
+          throw new Error(key + (key === 'suspendMinutes' ? gsBrowser.i18n.getMessage('eng_policy_nonnegative') : gsBrowser.i18n.getMessage('eng_policy_positive_integer')));
         }
         result[key] = numeric;
       }
@@ -68,19 +68,19 @@ var gsWorkbenchWorkspaces = (function() {
     const settings = gsWorkbench.getState().settings;
     const limit = result.awakeLimit === undefined ? settings.awakeLimit : result.awakeLimit;
     const target = result.awakeTarget === undefined ? settings.awakeTarget : result.awakeTarget;
-    if (target > limit) throw new Error('The awake target cannot exceed the awake limit.');
+    if (target > limit) throw new Error(gsBrowser.i18n.getMessage('eng_target_exceeds_limit'));
     return result;
   }
 
   function workspace(id, state) {
     const found = (state || gsWorkbench.getState()).workspaces.find(item => item.id === id);
-    if (!found) throw new Error('Workspace not found.');
+    if (!found) throw new Error(gsBrowser.i18n.getMessage('eng_workspace_not_found'));
     return found;
   }
 
   function tabIds(value, allowEmpty) {
-    if (!Array.isArray(value) || (!allowEmpty && !value.length)) throw new Error('Select at least one tab.');
-    if (value.some(id => !Number.isInteger(id) || id < 0)) throw new Error('Tab IDs must be nonnegative integers.');
+    if (!Array.isArray(value) || (!allowEmpty && !value.length)) throw new Error(gsBrowser.i18n.getMessage('eng_select_at_least_one'));
+    if (value.some(id => !Number.isInteger(id) || id < 0)) throw new Error(gsBrowser.i18n.getMessage('eng_tab_ids_invalid'));
     return Array.from(new Set(value));
   }
 
@@ -109,7 +109,7 @@ var gsWorkbenchWorkspaces = (function() {
     requested.forEach(function(id) {
       const row = byId.get(id);
       if (row) selected.push(row);
-      else unavailable.push(skipped({ id: id, tabId: id }, 'Tab is no longer available or is outside normal managed tabs.'));
+      else unavailable.push(skipped({ id: id, tabId: id }, gsBrowser.i18n.getMessage('eng_tab_unavailable')));
     });
     return { tabs: selected, skipped: unavailable };
   }
@@ -117,7 +117,7 @@ var gsWorkbenchWorkspaces = (function() {
   function decorateSnapshot(snapshot, row, state) {
     state = state || gsWorkbench.getState();
     const stableUid = tabUid(row, state) || snapshot.uid;
-    if (!stableUid) throw new Error('Tab has no durable identity; refresh before assigning or saving it.');
+    if (!stableUid) throw new Error(gsBrowser.i18n.getMessage('eng_tab_no_durable_identity'));
     snapshot.uid = stableUid;
     snapshot.meta = copy(state.meta[String(row.id)] || snapshot.meta || {});
     snapshot.meta.uid = stableUid;
@@ -198,7 +198,7 @@ var gsWorkbenchWorkspaces = (function() {
         const meta = draft.meta[String(row.id)];
         const stableUid = tabUid(row, draft);
         if (!meta || !stableUid) {
-          selection.skipped.push(skipped(row, 'Tab metadata is unavailable; refresh and try again.'));
+          selection.skipped.push(skipped(row, gsBrowser.i18n.getMessage('eng_tab_metadata_unavailable')));
           return;
         }
         draft.workspaces.forEach(function(item) {
@@ -222,10 +222,10 @@ var gsWorkbenchWorkspaces = (function() {
     const rows = (await gsWorkbench.getTabs()).filter(row => workspaceId(row) === current.id);
     const nonempty = rows.length || (current.members || []).length || (current.savedTabs || []).length;
     if (!supplied && (nonempty || gsWorkbench.getState().currentWorkspaceId === current.id)) {
-      throw new Error('Current or nonempty workspaces require explicit reassignToId (another workspace ID, or null for unassigned).');
+      throw new Error(gsBrowser.i18n.getMessage('eng_reassign_required'));
     }
     const targetId = supplied ? payload.reassignToId : null;
-    if (targetId === current.id) throw new Error('Choose a different workspace for reassignment.');
+    if (targetId === current.id) throw new Error(gsBrowser.i18n.getMessage('eng_choose_other_workspace'));
     if (targetId !== null) workspace(targetId);
     let archivedId = null;
     await gsWorkbench.update(function(draft) {
@@ -249,7 +249,7 @@ var gsWorkbenchWorkspaces = (function() {
         const closedEntries = snapshots.filter(entry => !openUids.has(entry.uid));
         if (closedEntries.length) {
           archivedId = uid();
-          draft.archive.push({ id: archivedId, label: source.name + ' — closed members', reason: 'Workspace deleted with unassigned members', createdAt: Date.now(), tabs: closedEntries });
+          draft.archive.push({ id: archivedId, label: source.name + gsBrowser.i18n.getMessage('eng_closed_members_suffix'), reason: gsBrowser.i18n.getMessage('eng_workspace_deleted_archive_reason'), createdAt: Date.now(), tabs: closedEntries });
         }
       }
       if (draft.currentWorkspaceId === source.id) draft.currentWorkspaceId = targetId;
@@ -265,7 +265,7 @@ var gsWorkbenchWorkspaces = (function() {
     await gsWorkbench.update(function(draft) { saveRows(draft, rows); });
     const awake = rows.filter(row => !row.asleep);
     const result = awake.length ? await gsWorkbenchActions.perform('suspend', awake.map(row => row.id), {
-      reason: 'Workspace hibernation', label: 'Hibernate ' + current.name, allowActive: true
+      reason: gsBrowser.i18n.getMessage('eng_workspace_hibernation_reason'), label: gsBrowser.i18n.getMessage('eng_hibernate_label') + current.name, allowActive: true
     }) : emptyAction('suspend');
     const after = (await gsWorkbench.getTabs()).filter(row => workspaceId(row) === current.id);
     await gsWorkbench.update(function(draft) {
@@ -302,16 +302,16 @@ var gsWorkbenchWorkspaces = (function() {
     const targetRows = rows.filter(row => workspaceId(row) === target.id);
     missing.forEach(function(entry) {
       if (!targetRows.some(row => tabUid(row) === entry.uid) && !errors.some(error => error.entry && error.entry.uid === entry.uid)) {
-        errors.push({ entry: entry, reasons: ['Workspace member could not be reopened; its saved snapshot is retained.'] });
+        errors.push({ entry: entry, reasons: [gsBrowser.i18n.getMessage('eng_workspace_member_reopen_failed')] });
       }
     });
     const sleepingTarget = targetRows.filter(row => row.asleep).map(row => row.id);
     const awakened = sleepingTarget.length ? await gsWorkbenchActions.perform('restore', sleepingTarget, {
-      reason: 'Workspace switch', label: 'Wake ' + target.name, recordUndo: false
+      reason: gsBrowser.i18n.getMessage('eng_workspace_switch_reason'), label: gsBrowser.i18n.getMessage('eng_wake_label') + target.name, recordUndo: false
     }) : emptyAction('restore');
     rows = await gsWorkbench.getTabs();
     if ((target.savedTabs || []).length && !rows.some(row => workspaceId(row) === target.id && !row.asleep)) {
-      errors.push({ reasons: ['No target workspace member could be made awake; other workspaces were left unchanged.'] });
+      errors.push({ reasons: [gsBrowser.i18n.getMessage('eng_no_workspace_member_awake')] });
       return { workspace: copy(workspace(target.id)), switched: false, hibernated: [], restored: Array.from(restored), awakened: awakened, skipped: awakened.skipped || [], errors: errors };
     }
     const outgoing = rows.filter(row => workspaceId(row) && workspaceId(row) !== target.id && !row.asleep);
@@ -321,7 +321,7 @@ var gsWorkbenchWorkspaces = (function() {
       workspace(target.id, draft).hibernated = false;
     });
     const suspended = outgoing.length ? await gsWorkbenchActions.perform('suspend', outgoing.map(row => row.id), {
-      reason: 'Workspace switch', label: 'Switch to ' + target.name, allowActive: true
+      reason: gsBrowser.i18n.getMessage('eng_workspace_switch_reason'), label: gsBrowser.i18n.getMessage('eng_switch_label') + target.name, allowActive: true
     }) : emptyAction('suspend');
     const after = await gsWorkbench.getTabs();
     const hibernated = [];
@@ -374,9 +374,9 @@ var gsWorkbenchWorkspaces = (function() {
   }
 
   async function mergeDuplicates(payload) {
-    if (!Array.isArray(payload.groups) || !payload.groups.length) throw new Error('Select duplicate groups and their surviving tabs.');
+    if (!Array.isArray(payload.groups) || !payload.groups.length) throw new Error(gsBrowser.i18n.getMessage('eng_duplicate_groups_required'));
     const plans = payload.groups.map(function(group) {
-      if (!group || !Number.isInteger(group.survivorId) || group.survivorId < 0) throw new Error('Each duplicate group requires a surviving tab.');
+      if (!group || !Number.isInteger(group.survivorId) || group.survivorId < 0) throw new Error(gsBrowser.i18n.getMessage('eng_survivor_required'));
       return { survivorId: group.survivorId, tabIds: tabIds(group.tabIds, false) };
     });
     const survivors = new Set(plans.map(group => group.survivorId));
@@ -389,11 +389,11 @@ var gsWorkbenchWorkspaces = (function() {
       plan.tabIds.forEach(function(id) {
         if (id === plan.survivorId) return;
         const row = byId.get(id);
-        if (!row) skippedRows.push(skipped({ id: id }, 'Duplicate tab is no longer available.'));
-        else if (!survivor) skippedRows.push(skipped(row, 'Selected survivor is no longer available; no duplicates from this group were closed.'));
-        else if (survivors.has(id)) skippedRows.push(skipped(row, 'This tab is selected as a survivor in another group.'));
-        else if (workspaceId(row) !== workspaceId(survivor)) skippedRows.push(skipped(row, 'Tabs in different workspaces are never merged.'));
-        else if (originalUrl(row) !== originalUrl(survivor)) skippedRows.push(skipped(row, 'URL differs from the selected survivor, including query or fragment.'));
+        if (!row) skippedRows.push(skipped({ id: id }, gsBrowser.i18n.getMessage('eng_duplicate_gone')));
+        else if (!survivor) skippedRows.push(skipped(row, gsBrowser.i18n.getMessage('eng_survivor_gone')));
+        else if (survivors.has(id)) skippedRows.push(skipped(row, gsBrowser.i18n.getMessage('eng_survivor_in_other_group')));
+        else if (workspaceId(row) !== workspaceId(survivor)) skippedRows.push(skipped(row, gsBrowser.i18n.getMessage('eng_cross_workspace_merge')));
+        else if (originalUrl(row) !== originalUrl(survivor)) skippedRows.push(skipped(row, gsBrowser.i18n.getMessage('eng_duplicate_url_differs')));
         else candidates.add(id);
       });
     });
@@ -405,16 +405,16 @@ var gsWorkbenchWorkspaces = (function() {
       const row = fresh.get(id);
       const owner = plans.find(plan => plan.tabIds.includes(id) && fresh.has(plan.survivorId) && row && workspaceId(fresh.get(plan.survivorId)) === workspaceId(row) && originalUrl(fresh.get(plan.survivorId)) === originalUrl(row));
       if (owner) eligible.push(id);
-      else skippedRows.push(skipped(row || { id: id }, 'The survivor or exact duplicate changed before merge; tab kept open.'));
+      else skippedRows.push(skipped(row || { id: id }, gsBrowser.i18n.getMessage('eng_survivor_changed')));
     });
     const result = eligible.length ? await gsWorkbenchActions.perform('close', eligible, {
-      reason: 'Duplicate merge', label: 'Merge duplicate tabs',
+      reason: gsBrowser.i18n.getMessage('eng_duplicate_merge_reason'), label: gsBrowser.i18n.getMessage('eng_duplicate_merge_label'),
       guard: async function(row) {
         const latest = await gsWorkbench.getTabs();
         const candidate = latest.find(item => item.id === row.id);
         const reference = fresh.get(row.id);
         if (!candidate || !reference || tabUid(candidate) !== tabUid(reference) || originalUrl(candidate) !== originalUrl(reference) || workspaceId(candidate) !== workspaceId(reference)) {
-          return ['Duplicate changed before close; tab kept open.'];
+          return [gsBrowser.i18n.getMessage('eng_duplicate_changed_before_close')];
         }
         const validSurvivor = plans.some(function(plan) {
           const survivor = latest.find(item => item.id === plan.survivorId);
@@ -422,7 +422,7 @@ var gsWorkbenchWorkspaces = (function() {
           return plan.tabIds.includes(candidate.id) && survivor && savedSurvivor && tabUid(survivor) === tabUid(savedSurvivor) &&
             originalUrl(survivor) === originalUrl(candidate) && workspaceId(survivor) === workspaceId(candidate);
         });
-        return validSurvivor ? [] : ['Selected survivor disappeared or changed before close; duplicate kept open.'];
+        return validSurvivor ? [] : [gsBrowser.i18n.getMessage('eng_survivor_disappeared')];
       }
     }) : emptyAction('close');
     const after = await gsWorkbench.getTabs();

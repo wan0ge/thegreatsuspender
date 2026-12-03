@@ -403,10 +403,10 @@ var gsIndexedDb = {
     const session = await gsIndexedDb.fetchSessionBySessionId(sessionId);
     if (!session) return null;
     const windowIndex = session.windows.findIndex(window => String(window.id) === String(windowId));
-    if (windowIndex < 0) throw new Error('Session window no longer exists');
+    if (windowIndex < 0) throw new Error(gsBrowser.i18n.getMessage('eng_session_window_gone_short'));
     const window = session.windows[windowIndex];
     const tabIndex = window.tabs.findIndex(tab => String(tab.id) === String(tabId) || tab.url === tabId);
-    if (tabIndex < 0) throw new Error('Recorded tab no longer exists');
+    if (tabIndex < 0) throw new Error(gsBrowser.i18n.getMessage('eng_recorded_tab_gone_short'));
     window.tabs.splice(tabIndex, 1);
     if (!window.tabs.length) session.windows.splice(windowIndex, 1);
     if (session.windows.length) await gsIndexedDb.updateSession(session);
@@ -535,7 +535,7 @@ var gsIndexedDb = {
         for (const session of savedSessions) {
           if (session.id === 7777) {
             session.sessionId = '_7777';
-            session.name = 'Recovered tabs';
+            session.name = gsBrowser.i18n.getMessage('ui_common_recovered_tabs');
             session.date = new Date(session.date).toISOString();
           } else {
             session.sessionId = '_' + gsUtils.generateHashCode(session.name);

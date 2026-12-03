@@ -59,6 +59,8 @@ async function getFixture(fixtureName, itemName) {
 }
 
 async function runTests() {
+  document.getElementById('gsTitle').textContent = chrome.i18n.getMessage('html_tests_title');
+  document.documentElement.lang = chrome.i18n.getUILanguage();
   await loadJsFile('injectionJobs');
   await loadJsFile('tests/nativeBrowser');
   for (let testSuite of testSuites) {

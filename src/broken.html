@@ -9,7 +9,7 @@
   <script defer src="js/workbenchClient.js"></script>
   <script defer src="js/legacyUi.js"></script>
   <script defer src="js/broken.js"></script>
-  <title id="gsTitle">The Great Suspender is broken</title>
+  <title id="gsTitle" data-i18n="__MSG_html_broken_title__">The Great Suspender is broken</title>
 
 </head>
 
@@ -20,12 +20,12 @@
     <img class="suspendy-guy" src="img/suspendy-guy-uh-oh.png" />
 
     <div>
-      <h1>Ruh Roh!</h1>
-      <p>The Great Suspender failed to start. Perhaps you are using an incompatible version of chrome?</p>
-      <p>Try to restart the extension. If the problem persists, ask for help on the <a href="https://github.com/greatsuspender/thegreatsuspender/issues">GitHub project page</a>.</p>
-      <p>You can recover lost tabs from the <a id="sessionManagementLink" href="history.html">session management page</a>.</p>
+      <h1 data-i18n="__MSG_html_broken_heading__">Ruh Roh!</h1>
+      <p data-i18n="__MSG_html_broken_description__">The Great Suspender failed to start. Perhaps you are using an incompatible version of chrome?</p>
+      <p><span data-i18n="__MSG_html_broken_restart_hint__">Try to restart the extension. If the problem persists, ask for help on the </span><a href="https://github.com/greatsuspender/thegreatsuspender/issues" data-i18n="__MSG_html_broken_project_page__">GitHub project page</a><span data-i18n="__MSG_html_broken_suffix__">.</span></p>
+      <p><span data-i18n="__MSG_html_broken_recover_prefix__">You can recover lost tabs from the </span><a id="sessionManagementLink" href="history.html" data-i18n="__MSG_html_broken_session_page__">session management page</a><span data-i18n="__MSG_html_broken_recover_suffix__">.</span></p>
       <hr />
-      <button id="restartExtension" class="btn">Restart extension</button>
+      <button id="restartExtension" class="btn" data-i18n="__MSG_html_broken_restart__">Restart extension</button>
     </div>
   </div>
 

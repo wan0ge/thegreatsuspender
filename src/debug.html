@@ -10,39 +10,39 @@
   <script defer src="js/workbenchClient.js"></script>
   <script defer src="js/legacyUi.js"></script>
   <script defer src="js/debug.js"></script>
-  <title id='gsTitle'>The Great Suspender - Debugger</title>
+  <title id='gsTitle' data-i18n="__MSG_html_debug_title__">The Great Suspender - Debugger</title>
 </head>
 
 <body hidden>
   <div>
     <span>debugErrors: </span>
-    <button type="button" class="legacy-text-button" id="toggleDebugError" aria-label="Toggle debug error logging"></button> &nbsp;|&nbsp;
+    <button type="button" class="legacy-text-button" id="toggleDebugError" data-i18n-aria-label="__MSG_html_debug_toggle_error__" aria-label="Toggle debug error logging"></button> &nbsp;|&nbsp;
     <span>debugInfo: </span>
-    <button type="button" class="legacy-text-button" id="toggleDebugInfo" aria-label="Toggle debug information logging"></button> &nbsp;|&nbsp;
+    <button type="button" class="legacy-text-button" id="toggleDebugInfo" data-i18n-aria-label="__MSG_html_debug_toggle_info__" aria-label="Toggle debug information logging"></button> &nbsp;|&nbsp;
     <span>discardInPlaceOfSuspend: </span>
-    <button type="button" class="legacy-text-button" id="toggleDiscardInPlaceOfSuspend" aria-label="Toggle discarding instead of suspension"></button> &nbsp;|&nbsp;
+    <button type="button" class="legacy-text-button" id="toggleDiscardInPlaceOfSuspend" data-i18n-aria-label="__MSG_html_debug_toggle_discard__" aria-label="Toggle discarding instead of suspension"></button> &nbsp;|&nbsp;
     <span>useAlternateScreenCaptureLib: </span>
-    <button type="button" class="legacy-text-button" id="toggleUseAlternateScreenCaptureLib" aria-label="Toggle alternate screenshot library"></button> &nbsp;|&nbsp;
-    <button type="button" class="legacy-text-button" id="claimSuspendedTabs">Claim all suspended tabs</button>
+    <button type="button" class="legacy-text-button" id="toggleUseAlternateScreenCaptureLib" data-i18n-aria-label="__MSG_html_debug_toggle_capture__" aria-label="Toggle alternate screenshot library"></button> &nbsp;|&nbsp;
+    <button type="button" class="legacy-text-button" id="claimSuspendedTabs" data-i18n="__MSG_html_debug_claim__">Claim all suspended tabs</button>
   </div>
   <br />
   <div>
-    <span>To view debug messages, go to the <a id="backgroundPage" target="_blank">chrome extensions page.</a></span>
+    <span><span data-i18n="__MSG_html_debug_view_prefix__">To view debug messages, go to the </span><a id="backgroundPage" target="_blank" data-i18n="__MSG_html_debug_extensions_page__">chrome extensions page.</a></span>
     <br />
-    <span>Enable developer mode, then inspect this extension's service worker or engine.html view to read debug messages.</span>
+    <span data-i18n="__MSG_html_debug_enable_dev__">Enable developer mode, then inspect this extension's service worker or engine.html view to read debug messages.</span>
   </div>
 
   <hr />
   <table id="gsProfiler">
     <thead>
       <tr>
-        <th>WinId</th>
-        <th>TabId</th>
-        <th>Index</th>
+        <th data-i18n="__MSG_html_debug_win_id__">WinId</th>
+        <th data-i18n="__MSG_html_debug_tab_id__">TabId</th>
+        <th data-i18n="__MSG_html_debug_index__">Index</th>
         <th></th>
-        <th>Title</th>
-        <th>Time to suspend</th>
-        <th>Status</th>
+        <th data-i18n="__MSG_html_debug_title_column__">Title</th>
+        <th data-i18n="__MSG_html_debug_time_to_suspend__">Time to suspend</th>
+        <th data-i18n="__MSG_html_debug_status__">Status</th>
       </tr>
     </thead>
     <tbody id="gsProfilerBody"></tbody>

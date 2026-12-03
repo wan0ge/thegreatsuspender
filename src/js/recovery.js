@@ -16,11 +16,11 @@
         var link = row.querySelector('.historyLink');
         legacyUi.bind(link, async function() {
           busy = true;
-          legacyUi.status('Restoring ' + (tab.title || tab.originalUrl || tab.url) + '…');
+          legacyUi.status(C.t('r_restoring_prefix') + (tab.title || tab.originalUrl || tab.url) + '…');
           try {
             var result = await C.request('legacy.recovery.restore', { sessionId: tab.sessionId, windowId: tab.windowId, tabId: tab.id });
             attempted = true;
-            C.renderResult(document.getElementById('recovery-result'), result, 'Tab restored.');
+            C.renderResult(document.getElementById('recovery-result'), result, C.t('r_tab_restored'));
           } finally { busy = false; await refresh(); }
         });
         list.appendChild(row);
@@ -33,8 +33,8 @@
         document.getElementById('recovery-inprogress').hidden = true;
         document.getElementById('suspendy-guy-complete').classList.remove('reallyHidden');
         document.getElementById('recovery-complete').classList.remove('reallyHidden');
-        legacyUi.status('All recoverable tabs are open.', 'success');
-      } else if (!info.tabs.length) legacyUi.status('No lost suspended tabs need recovery. Saved and recent sessions are still available in the session manager.');
+        legacyUi.status(C.t('r_all_recoverable_open'), 'success');
+      } else if (!info.tabs.length) legacyUi.status(C.t('r_no_lost_tabs'));
       legacyUi.restoreFocus(focus);
     } catch (error) { legacyUi.error(error); }
     finally { loading = false; }
@@ -47,11 +47,11 @@
     legacyUi.bind(document.getElementById('previewsOffBtn'), async function() { await C.request('legacy.update', { settings: { screenCapture: '0' } }); await refresh(); });
     legacyUi.bind(restore, async function() {
       busy = true; attempted = true;
-      legacyUi.status('Restoring lost tabs. Keep this page open until the recovery completes.');
-      list.querySelectorAll('img').forEach(function(image) { image.replaceWith(C.node('span', { class: 'faviconSpinner', 'aria-label': 'Restoring tab' })); });
+      legacyUi.status(C.t('r_restoring_lost'));
+      list.querySelectorAll('img').forEach(function(image) { image.replaceWith(C.node('span', { class: 'faviconSpinner', 'aria-label': C.t('r_restoring_tab_aria') })); });
       try {
         var result = await C.request('legacy.recovery.restore');
-        C.renderResult(document.getElementById('recovery-result'), result, 'Recovery finished.');
+        C.renderResult(document.getElementById('recovery-result'), result, C.t('r_recovery_finished'));
       } finally { busy = false; await refresh(); }
     });
     chrome.runtime.onMessage.addListener(function(message, sender) { if (sender.id === chrome.runtime.id && message.action === 'legacy.recovery.changed') refresh(); });

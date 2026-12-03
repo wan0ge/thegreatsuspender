@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>All tabs · The Great Suspender</title>
+  <title data-i18n="__MSG_html_dashboard_title__">All tabs · The Great Suspender</title>
   <link rel="icon" href="img/ic_suspendy_32x32.png">
   <link rel="stylesheet" href="css/workbench.css">
   <script src="js/workbenchClient.js"></script>
+  <script defer src="js/legacyUi.js"></script>
   <script defer src="js/dashboard.js"></script>
 </head>
 <body>
@@ -23,50 +24,50 @@
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </svg>
   <header class="app-header">
-    <a class="brand" href="dashboard.html"><img src="img/ic_suspendy_48x48.png" alt="" width="28" height="28">The Great Suspender</a>
+    <a class="brand" href="dashboard.html"><img src="img/ic_suspendy_48x48.png" alt="" width="28" height="28"><span data-i18n="__MSG_ext_extension_name__">The Great Suspender</span></a>
     <div class="header-actions">
       <button type="button" class="quiet" id="undo-button" disabled>
-        <svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg><span class="header-label">Undo</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg><span class="header-label" data-i18n="__MSG_ui_common_undo__">Undo</span>
       </button>
       <a class="button-link quiet" href="options.html">
-        <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span class="header-label">Settings</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span class="header-label" data-i18n="__MSG_ui_common_settings__">Settings</span>
       </a>
     </div>
   </header>
   <div class="app-shell">
-    <aside class="rail" aria-label="Navigation">
-      <nav id="main-navigation" aria-label="Views"></nav>
+    <aside class="rail" data-i18n-aria-label="__MSG_ui_common_navigation__" aria-label="Navigation">
+      <nav id="main-navigation" data-i18n-aria-label="__MSG_ui_common_views__" aria-label="Views"></nav>
       <div class="rail-section">
-        <h2>Workspaces</h2>
-        <nav id="workspace-navigation" aria-label="Workspaces"></nav>
+        <h2 data-i18n="__MSG_ui_common_workspaces__">Workspaces</h2>
+        <nav id="workspace-navigation" data-i18n-aria-label="__MSG_ui_common_workspaces__" aria-label="Workspaces"></nav>
       </div>
       <div class="rail-section">
-        <h2>More</h2>
-        <nav aria-label="More tools">
-          <a class="nav-link" href="history.html">Saved sessions</a>
-          <a class="nav-link" href="recovery.html">Recover lost tabs</a>
-          <a class="nav-link" href="shortcuts.html">Keyboard shortcuts</a>
-          <a class="nav-link" href="about.html">About</a>
+        <h2 data-i18n="__MSG_ui_common_more__">More</h2>
+        <nav data-i18n-aria-label="__MSG_ui_common_tools__" aria-label="More tools">
+          <a class="nav-link" href="history.html" data-i18n="__MSG_ui_common_saved_sessions__">Saved sessions</a>
+          <a class="nav-link" href="recovery.html" data-i18n="__MSG_ui_common_recover_lost_tabs__">Recover lost tabs</a>
+          <a class="nav-link" href="shortcuts.html" data-i18n="__MSG_ui_common_keyboard_shortcuts__">Keyboard shortcuts</a>
+          <a class="nav-link" href="about.html" data-i18n="__MSG_ui_common_about__">About</a>
         </nav>
       </div>
     </aside>
     <main class="main-pane" id="main-pane">
       <div class="view-heading">
-        <div><h1 id="view-title">Tabs</h1><p id="view-description"></p></div>
+        <div><h1 id="view-title" data-i18n="__MSG_d_view_tabs__">Tabs</h1><p id="view-description"></p></div>
         <div class="button-row" id="view-actions"></div>
       </div>
       <div class="result-bar" id="result" role="status" aria-live="polite" hidden>
         <div class="result-line">
           <p id="result-text"></p>
           <div class="result-actions">
-            <button type="button" class="quiet small" id="result-force" hidden>Suspend anyway</button>
-            <button type="button" class="quiet small" id="result-undo" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg>Undo</button>
-            <button type="button" class="quiet small icon-only" id="result-dismiss" aria-label="Dismiss"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+            <button type="button" class="quiet small" id="result-force" hidden data-i18n="__MSG_ui_common_suspend_anyway__">Suspend anyway</button>
+            <button type="button" class="quiet small" id="result-undo" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg><span data-i18n="__MSG_ui_common_undo__">Undo</span></button>
+            <button type="button" class="quiet small icon-only" id="result-dismiss" data-i18n-aria-label="__MSG_ui_common_dismiss__" aria-label="Dismiss"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
           </div>
         </div>
-        <details id="result-details" hidden><summary id="result-summary">See why</summary><ul class="reason-list" id="result-reasons"></ul></details>
+        <details id="result-details" hidden><summary id="result-summary" data-i18n="__MSG_ui_common_see_why__">See why</summary><ul class="reason-list" id="result-reasons"></ul></details>
       </div>
-      <div id="view-content" aria-busy="true"><div class="loading-state">Loading your tabs…</div></div>
+      <div id="view-content" aria-busy="true"><div class="loading-state" data-i18n="__MSG_d_loading_tabs__">Loading your tabs…</div></div>
     </main>
   </div>
 </body>

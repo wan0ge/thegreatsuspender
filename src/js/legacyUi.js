@@ -4,13 +4,17 @@ var legacyUi = (function() {
   var C = workbenchClient;
 
   function localise(root) {
-    var elements = Array.from(root.querySelectorAll('[data-i18n], [data-i18n-tooltip]'));
-    if (root.nodeType === 1 && (root.hasAttribute('data-i18n') || root.hasAttribute('data-i18n-tooltip'))) elements.unshift(root);
+    document.documentElement.lang = chrome.i18n.getUILanguage();
+    var attributes = ['data-i18n', 'data-i18n-tooltip', 'data-i18n-aria-label', 'data-i18n-placeholder'];
+    var elements = Array.from(root.querySelectorAll(attributes.map(function(attribute) { return '[' + attribute + ']'; }).join(', ')));
+    if (root.nodeType === 1 && attributes.some(function(attribute) { return root.hasAttribute(attribute); })) elements.unshift(root);
     elements.forEach(function(element) {
-      ['data-i18n', 'data-i18n-tooltip'].forEach(function(attribute) {
+      attributes.forEach(function(attribute) {
         if (!element.hasAttribute(attribute)) return;
         var text = element.getAttribute(attribute).replace(/__MSG_(\w+)__/g, function(match, key) { return chrome.i18n.getMessage(key) || key; });
         if (attribute === 'data-i18n-tooltip') element.title = text;
+        else if (attribute === 'data-i18n-aria-label') element.setAttribute('aria-label', text);
+        else if (attribute === 'data-i18n-placeholder') element.setAttribute('placeholder', text);
         else {
           var lines = text.split('\n');
           element.replaceChildren();

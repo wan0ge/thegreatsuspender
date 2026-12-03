@@ -3,6 +3,8 @@
   'use strict';
   try {
     await gsBrowser.ready;
+    document.title = gsBrowser.i18n.getMessage('html_engine_title');
+    document.documentElement.lang = gsBrowser.i18n.getUILanguage();
     const files = [
       'gsUtils.js', 'gsChrome.js', 'gsStorage.js', 'db.js', 'gsIndexedDb.js', 'gsMessages.js',
       'gsSession.js', 'gsTabQueue.js', 'gsTabCheckManager.js', 'gsFavicon.js', 'gsCleanScreencaps.js',

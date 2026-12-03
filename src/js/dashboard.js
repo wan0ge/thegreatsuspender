@@ -1,19 +1,20 @@
-/* global workbenchClient */
+/* global workbenchClient, legacyUi */
 (function() {
   'use strict';
+  legacyUi.localise(document);
   var C = workbenchClient, n = C.node;
   var VIEWS = {
-    tabs: ['Tabs', 'Click a tab to go to it. Select tabs to act on several at once.'],
-    duplicates: ['Duplicates', 'Pages that are open more than once. Keep one copy and close the rest.'],
-    workspaces: ['Workspaces', 'Named sets of tabs you can put to sleep and wake together.'],
-    snapshots: ['Snapshots', 'Saved lists of your open tabs, so you can bring them back after a crash or a clean-up.'],
-    archive: ['Archive', 'Tabs you archived. They are closed, but you can bring them back any time.']
+    tabs: [C.t('ui_common_tabs'), C.t('d_view_tabs_desc')],
+    duplicates: [C.t('d_view_duplicates'), C.t('d_view_duplicates_desc')],
+    workspaces: [C.t('ui_common_workspaces'), C.t('d_view_workspaces_desc')],
+    snapshots: [C.t('o_section_snapshots'), C.t('d_view_snapshots_desc')],
+    archive: [C.t('ui_common_archive'), C.t('d_view_archive_desc')]
   };
   var COLORS = ['blue', 'green', 'orange', 'purple', 'red', 'cyan', 'pink', 'yellow', 'grey'];
-  var TIMER_OPTIONS = [['0.33', '20 seconds'], ['1', '1 minute'], ['5', '5 minutes'], ['10', '10 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['240', '4 hours'], ['360', '6 hours'], ['720', '12 hours'], ['1440', '1 day'], ['2880', '2 days'], ['4320', '3 days'], ['10080', '1 week'], ['20160', '2 weeks'], ['0', 'Never']];
+  var TIMER_OPTIONS = [['0.33', C.t('ui_common_20_seconds')], ['1', C.t('ui_common_1_minute')], ['5', C.t('ui_common_5_minutes')], ['10', C.t('ui_common_10_minutes')], ['15', C.t('ui_common_15_minutes')], ['30', C.t('ui_common_30_minutes')], ['60', C.t('ui_common_hour')], ['120', C.t('ui_common_2_hours')], ['240', C.t('ui_common_4_hours')], ['360', C.t('ui_common_6_hours')], ['720', C.t('ui_common_12_hours')], ['1440', C.t('ui_common_1_day')], ['2880', C.t('ui_common_2_days')], ['4320', C.t('ui_common_3_days')], ['10080', C.t('ui_common_1_week')], ['20160', C.t('ui_common_2_weeks')], ['0', C.t('ui_common_never')]];
   var UNSAVED = 'Unsaved form or editable content';
   var IGNORED = ['already-asleep', 'already-awake'];
-  var VERBS = { suspend: 'Suspend', restore: 'Wake', archive: 'Archive', close: 'Close' };
+  var VERBS = { suspend: C.t('ui_common_suspend'), restore: C.t('ui_common_wake'), archive: C.t('ui_common_archive'), close: C.t('ui_common_close') };
 
   var params = new URL(location.href).searchParams;
   var route = { view: params.get('view') || 'tabs', query: params.get('q') || '', status: params.get('status') || 'all', window: params.get('window') || 'all', workspace: params.get('workspace') || '' };
@@ -28,10 +29,9 @@
   var content = $('view-content');
 
   function $(id) { return document.getElementById(id); }
-  function plural(count, word, many) { return count + ' ' + (count === 1 ? word : many || word + 's'); }
-  function tabTitle(row) { return row.title || row.originalUrl || row.url || 'Untitled tab'; }
+  function tabTitle(row) { return row.title || row.originalUrl || row.url || C.t('ui_common_untitled_tab'); }
   function site(url) {
-    try { var parsed = new URL(url); return parsed.protocol === 'file:' ? 'Local file' : parsed.hostname.replace(/^www\./, '') || url; }
+    try { var parsed = new URL(url); return parsed.protocol === 'file:' ? C.t('ui_common_local_file') : parsed.hostname.replace(/^www\./, '') || url; }
     catch (error) { return url || ''; }
   }
   function workspaceById(id) { return data && data.workspaces.find(function(item) { return item.id === id; }) || null; }
@@ -47,16 +47,16 @@
   }
   function until(value) {
     if (!value) return '';
-    if (value.session) return 'until the browser restarts';
-    if (!value.until) return 'until you turn it off';
+    if (value.session) return C.t('ui_common_until_browser_restart_lower');
+    if (!value.until) return C.t('ui_common_until_off');
     var date = new Date(value.until), today = new Date();
     var time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    return 'until ' + (date.toDateString() === today.toDateString() ? time : date.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + time);
+    return C.t('ui_common_until_lower') + (date.toDateString() === today.toDateString() ? time : date.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + time);
   }
   function when(value) { return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : ''; }
   function timerLabel(minutes) {
     var match = TIMER_OPTIONS.find(function(option) { return Number(option[0]) === Number(minutes); });
-    return match ? match[1].toLowerCase() : minutes + ' minutes';
+    return match ? match[1].toLowerCase() : minutes + C.t('ui_common_minutes');
   }
   function keptReasons(row) {
     return (row.protectionReasons || []).filter(function(reason) { return reason !== 'Active tab'; });
@@ -64,7 +64,7 @@
   function isKept(row) { return !row.asleep && (!!row.snooze || keptReasons(row).length > 0); }
   function windowLabels() {
     var labels = new Map();
-    data.tabs.forEach(function(row) { if (!labels.has(row.windowId)) labels.set(row.windowId, 'Window ' + (Number(row.windowOrdinal) + 1)); });
+    data.tabs.forEach(function(row) { if (!labels.has(row.windowId)) labels.set(row.windowId, C.t('d_window_label') + (Number(row.windowOrdinal) + 1)); });
     return labels;
   }
   function saveRoute() {
@@ -98,14 +98,14 @@
     $('result-undo').hidden = !options.undo;
     force = options.force && options.force.ids.length ? options.force : null;
     $('result-force').hidden = !force;
-    if (force) $('result-force').textContent = VERBS[force.action] + ' anyway';
+    if (force) $('result-force').textContent = VERBS[force.action] + C.t('d_anyway_suffix');
     var skipped = options.skipped || [];
     $('result-details').hidden = !skipped.length;
     $('result-details').open = false;
-    $('result-summary').textContent = skipped.length === 1 ? 'See why' : 'See why (' + skipped.length + ')';
+    $('result-summary').textContent = C.t(skipped.length === 1 ? 'ui_common_see_why' : 'ui_common_see_why_count', skipped.length);
     $('result-reasons').replaceChildren.apply($('result-reasons'), skipped.map(function(row) {
       var saved = row.entry || {};
-      return n('li', {}, [n('strong', { text: row.title || saved.title || row.originalUrl || saved.originalUrl || 'Tab' }), n('span', { text: (row.reasons || [row.reason || 'Unavailable']).map(C.reasonText).join(', ') })]);
+      return n('li', {}, [n('strong', { text: row.title || saved.title || row.originalUrl || saved.originalUrl || C.t('ui_common_tab') }), n('span', { text: (row.reasons || [row.reason || C.t('ui_common_unavailable')]).map(C.reasonText).join(', ') })]);
     }));
   }
   function errorResult(error) { showResult(error && error.message || String(error), { error: true }); }
@@ -114,19 +114,19 @@
     var skipped = detail.skipped.filter(function(row) { return !(row.reasons || [row.reason]).every(function(reason) { return IGNORED.includes(reason); }); });
     var unsaved = skipped.filter(function(row) { return (row.reasons || []).includes(UNSAVED); });
     var changed = detail.changed.length;
-    var done = { suspend: 'Suspended', restore: 'Woke', archive: 'Archived', close: 'Closed' }[action];
+    var done = { suspend: C.t('ui_common_suspended'), restore: C.t('ui_common_woke'), archive: C.t('ui_common_archived'), close: C.t('ui_common_close_verb') }[action];
     var force = unsaved.length && action !== 'restore' ? { action: action, ids: unsaved.map(function(row) { return row.id; }) } : null;
     var single = ids && ids.length === 1 && (chosen || data && data.tabs.find(function(row) { return row.id === ids[0]; }));
     if (single) {
-      var name = '“' + tabTitle(single) + '”';
-      if (unsaved.length) return { text: name + ' has typing that may not be saved, so it was left open.', skipped: [], changed: changed, force: force };
-      if (skipped.length) return { text: name + ' was left as it was: ' + (skipped[0].reasons || [skipped[0].reason]).map(C.reasonText).join(', ').toLowerCase() + '.', skipped: [], changed: changed, force: null };
-      if (changed) return { text: done + ' ' + name + '.', skipped: [], changed: changed, force: null };
+      var name = C.t('d_quote_open') + tabTitle(single) + C.t('d_quote_close');
+      if (unsaved.length) return { text: name + C.t('d_unsaved_single'), skipped: [], changed: changed, force: force };
+      if (skipped.length) return { text: name + C.t('d_left_as_was') + (skipped[0].reasons || [skipped[0].reason]).map(C.reasonText).join(', ').toLowerCase() + C.t('ui_common_sentence_end'), skipped: [], changed: changed, force: null };
+      if (changed) return { text: done + ' ' + name + C.t('ui_common_sentence_end'), skipped: [], changed: changed, force: null };
     }
-    var text = changed ? done + ' ' + plural(changed, 'tab') + '.' : 'Nothing changed.';
-    if (skipped.length) text += ' ' + plural(skipped.length, 'tab') + ' ' + (action === 'restore' ? 'stayed asleep' : action === 'suspend' ? 'stayed awake' : 'stayed open') + '.';
-    if (unsaved.length) text += ' ' + (unsaved.length === 1 ? 'One has' : unsaved.length + ' have') + ' unsaved typing.';
-    if (detail.errors.length) text += ' ' + plural(detail.errors.length, 'error') + '.';
+    var text = changed ? done + ' ' + C.plural(changed, 'ui_common_tab', 'ui_common_tabs') + C.t('ui_common_sentence_end') : C.t('ui_common_nothing_changed');
+    if (skipped.length) text += ' ' + C.plural(skipped.length, 'ui_common_tab', 'ui_common_tabs') + ' ' + (action === 'restore' ? C.t('ui_common_stayed_asleep') : action === 'suspend' ? C.t('ui_common_stayed_awake') : C.t('ui_common_stayed_open')) + C.t('ui_common_sentence_end');
+    if (unsaved.length) text += ' ' + C.t(unsaved.length === 1 ? 'ui_client_one_unsaved' : 'ui_client_many_unsaved', unsaved.length);
+    if (detail.errors.length) text += ' ' + C.plural(detail.errors.length, 'ui_common_error', 'ui_common_errors') + C.t('ui_common_sentence_end');
     return { text: text, skipped: skipped, changed: changed, force: force };
   }
 
@@ -149,16 +149,16 @@
     var known = chosen && chosen.dirty && !chosen.asleep ? chosen : null;
     if (known && action !== 'restore' && !(override && override.ignoreDrafts)) {
       // We already know this page has typing in it: ask once, then go ahead.
-      var go = await C.confirm({ title: VERBS[action] + ' “' + tabTitle(known) + '”?', text: 'You typed something on this page that may not be saved. If you continue, that typing will be lost.', accept: VERBS[action] + ' anyway', destructive: true });
+      var go = await C.confirm({ title: VERBS[action] + ' ' + C.t('d_quote_open') + tabTitle(known) + C.t('d_quote_close') + '?', text: C.t('d_typed_confirm'), accept: VERBS[action] + C.t('d_anyway_suffix'), destructive: true });
       if (!go) return;
       override = Object.assign({}, override, { ignoreDrafts: true, confirmed: true });
     }
     if ((action === 'archive' || action === 'close') && !(override && override.confirmed)) {
       var accepted = await C.confirm({
-        title: VERBS[action] + ' ' + plural(ids.length, 'tab') + '?',
-        text: action === 'archive' ? 'They’ll close and be saved in Archive, so you can bring them back later. Tabs with unsaved typing stay open.' :
-          'They’ll close. Tabs with unsaved typing stay open, and you can undo this.',
-        accept: VERBS[action] + ' ' + plural(ids.length, 'tab'), destructive: action === 'close'
+        title: VERBS[action] + ' ' + C.plural(ids.length, 'ui_common_tab', 'ui_common_tabs') + '?',
+        text: action === 'archive' ? C.t('d_archive_confirm') :
+          C.t('d_close_confirm'),
+        accept: VERBS[action] + ' ' + C.plural(ids.length, 'ui_common_tab', 'ui_common_tabs'), destructive: action === 'close'
       });
       if (!accepted) return;
     }
@@ -166,7 +166,7 @@
     var options = { allowActive: true, explicit: true, reason: 'workbench', ignoreDrafts: !!(override && override.ignoreDrafts) };
     if (action === 'archive') {
       var first = chosen || data.tabs.find(function(row) { return row.id === ids[0]; });
-      options.label = first ? tabTitle(first) + (ids.length > 1 ? ' and ' + plural(ids.length - 1, 'more tab') : '') : plural(ids.length, 'archived tab');
+      options.label = first ? tabTitle(first) + (ids.length > 1 ? C.t('d_archive_label_join') + C.plural(ids.length - 1, 'ui_common_more_tab') : '') : C.plural(ids.length, 'ui_common_archived_tab_count');
     }
     var result = await operation('action.run', { action: action, tabIds: ids, options: options }, trigger);
     if (!result) return;
@@ -181,7 +181,7 @@
     loading = true;
     try {
       data = await C.request('view.get');
-      if (!Array.isArray(data.tabs) || !Array.isArray(data.workspaces)) throw new Error('The extension returned an incomplete view. Reload the extension, then this page.');
+      if (!Array.isArray(data.tabs) || !Array.isArray(data.workspaces)) throw new Error(C.t('d_incomplete_view'));
       var live = new Set(data.tabs.map(function(row) { return row.id; }));
       selected.forEach(function(id) { if (!live.has(id)) selected.delete(id); });
       if (route.workspace && !workspaceById(route.workspace)) route.workspace = '';
@@ -189,7 +189,7 @@
       render();
     } catch (error) {
       errorResult(error);
-      if (!data) content.replaceChildren(empty('Couldn’t load your tabs', 'Reload this page to try again. Your tabs have not been changed.'));
+      if (!data) content.replaceChildren(empty(C.t('d_load_tabs_failed'), C.t('d_reload_no_changes')));
     } finally {
       loading = false;
       content.setAttribute('aria-busy', 'false');
@@ -211,7 +211,7 @@
     if (workspace) $('view-actions').append.apply($('view-actions'), workspaceButtons(workspace, true));
     var undo = $('undo-button');
     undo.disabled = !data.undoSummary || busy;
-    undo.title = data.undoSummary ? 'Undo your last action' : 'Nothing to undo';
+    undo.title = data.undoSummary ? C.t('ui_common_undo_your_last_action') : C.t('ui_common_nothing_to_undo');
     if (route.view === 'tabs') renderTabs();
     else if (route.view === 'duplicates') renderDuplicates();
     else if (route.view === 'workspaces') renderWorkspaces();
@@ -244,12 +244,12 @@
     rail.replaceChildren();
     data.workspaces.forEach(function(workspace) {
       var open = data.tabs.filter(function(row) { return row.workspaceId === workspace.id; }).length;
-      var link = n('a', { class: 'nav-link', href: 'dashboard.html?view=tabs&workspace=' + encodeURIComponent(workspace.id) }, [n('span', { class: 'nav-label' }, [dot(workspace.color), n('span', { text: workspace.name })]), n('span', { class: 'nav-count', text: workspace.hibernated ? 'Asleep' : open || '' })]);
+      var link = n('a', { class: 'nav-link', href: 'dashboard.html?view=tabs&workspace=' + encodeURIComponent(workspace.id) }, [n('span', { class: 'nav-label' }, [dot(workspace.color), n('span', { text: workspace.name })]), n('span', { class: 'nav-count', text: workspace.hibernated ? C.t('d_filter_asleep') : open || '' })]);
       if (route.view === 'tabs' && route.workspace === workspace.id) link.setAttribute('aria-current', 'page');
       link.addEventListener('click', function(event) { if (event.metaKey || event.ctrlKey) return; event.preventDefault(); navigate('tabs', workspace.id); });
       rail.appendChild(link);
     });
-    if (!data.workspaces.length) rail.appendChild(n('p', { class: 'rail-hint', text: 'None yet. Select tabs and choose Move to → New workspace.' }));
+    if (!data.workspaces.length) rail.appendChild(n('p', { class: 'rail-hint', text: C.t('d_no_workspace_hint') }));
   }
 
   /* ---------- Tabs ---------- */
@@ -276,20 +276,20 @@
 
   function buildTabsView() {
     var ui = {};
-    ui.search = n('input', { type: 'search', placeholder: 'Search by title, site or URL', autocomplete: 'off', 'aria-label': 'Search tabs' });
+    ui.search = n('input', { type: 'search', placeholder: C.t('d_search_tabs_placeholder'), autocomplete: 'off', 'aria-label': C.t('d_search_tabs_aria') });
     ui.search.addEventListener('input', function() { route.query = ui.search.value; saveRoute(); renderTabs(); });
     var searchField = n('label', { class: 'search-field' }, [C.icon('search'), ui.search, n('kbd', { class: 'search-key', text: '/' })]);
-    ui.status = n('fieldset', { class: 'segmented' }, [n('legend', { class: 'sr-only', text: 'Show' })]);
-    [['all', 'All'], ['awake', 'Awake'], ['asleep', 'Asleep'], ['kept', 'Kept awake']].forEach(function(pair) {
+    ui.status = n('fieldset', { class: 'segmented' }, [n('legend', { class: 'sr-only', text: C.t('ui_common_show') })]);
+    [['all', C.t('d_filter_all')], ['awake', C.t('d_filter_awake')], ['asleep', C.t('d_filter_asleep')], ['kept', C.t('ui_common_kept_awake')]].forEach(function(pair) {
       var input = n('input', { type: 'radio', name: 'status', value: pair[0] });
       input.addEventListener('change', function() { route.status = pair[0]; saveRoute(); renderTabs(); });
       ui.status.appendChild(n('label', {}, [input, n('span', { text: pair[1] })]));
     });
-    ui.windowSelect = n('select', { 'aria-label': 'Window' });
+    ui.windowSelect = n('select', { 'aria-label': C.t('ui_common_window') });
     ui.windowSelect.addEventListener('change', function() { route.window = ui.windowSelect.value; saveRoute(); renderTabs(); });
     ui.filters = n('div', { class: 'filters' }, [searchField, ui.status, ui.windowSelect]);
 
-    ui.selectAll = n('input', { type: 'checkbox', 'aria-label': 'Select all shown tabs' });
+    ui.selectAll = n('input', { type: 'checkbox', 'aria-label': C.t('d_select_all_shown') });
     ui.selectAll.addEventListener('change', function() {
       visible.forEach(function(row) { if (ui.selectAll.checked) selected.add(row.id); else selected.delete(row.id); });
       renderTabs();
@@ -297,33 +297,33 @@
     ui.count = n('span');
     ui.countMuted = n('span', { class: 'muted' });
     var count = n('label', { class: 'selection-count' }, [ui.selectAll, ui.count, ui.countMuted]);
-    ui.suspend = button('Suspend', function(event) { run('suspend', selectedRows().filter(function(row) { return !row.asleep; }).map(function(row) { return row.id; }), event.currentTarget); }, { class: 'small', 'data-busy-sensitive': '' }, 'moon');
-    ui.wake = button('Wake', function(event) { run('restore', selectedRows().filter(function(row) { return row.asleep; }).map(function(row) { return row.id; }), event.currentTarget); }, { class: 'small', 'data-busy-sensitive': '' }, 'sun');
-    ui.keep = menu('Keep awake', 'clock', function() {
+    ui.suspend = button(C.t('ui_common_suspend'), function(event) { run('suspend', selectedRows().filter(function(row) { return !row.asleep; }).map(function(row) { return row.id; }), event.currentTarget); }, { class: 'small', 'data-busy-sensitive': '' }, 'moon');
+    ui.wake = button(C.t('ui_common_wake'), function(event) { run('restore', selectedRows().filter(function(row) { return row.asleep; }).map(function(row) { return row.id; }), event.currentTarget); }, { class: 'small', 'data-busy-sensitive': '' }, 'sun');
+    ui.keep = menu(C.t('d_keep_awake'), 'clock', function() {
       var ids = selectedRows().map(function(row) { return row.id; });
       var items = [
-        menuItem('For 1 hour', function() { snooze(ids, { minutes: 60 }); }),
-        menuItem('Until tomorrow morning', function() { snooze(ids, { mode: 'tomorrow' }); }),
-        menuItem('Until the browser restarts', function() { snooze(ids, { mode: 'restart' }); })
+        menuItem(C.t('d_keep_one_hour'), function() { snooze(ids, { minutes: 60 }); }),
+        menuItem(C.t('d_keep_tomorrow'), function() { snooze(ids, { mode: 'tomorrow' }); }),
+        menuItem(C.t('d_keep_restart'), function() { snooze(ids, { mode: 'restart' }); })
       ];
-      if (selectedRows().some(function(row) { return row.snooze; })) items.push(n('hr'), menuItem('Stop keeping awake', function() { snooze(ids, null); }));
+      if (selectedRows().some(function(row) { return row.snooze; })) items.push(n('hr'), menuItem(C.t('d_stop_keeping'), function() { snooze(ids, null); }));
       return items;
     });
-    ui.move = menu('Move to', 'folder', function() {
+    ui.move = menu(C.t('d_move_to'), 'folder', function() {
       var ids = selectedRows().map(function(row) { return row.id; });
       var items = data.workspaces.map(function(workspace) { return menuItem(workspace.name, function() { assign(workspace, ids); }, dot(workspace.color)); });
       if (items.length) items.push(n('hr'));
-      items.push(menuItem('New workspace…', function() { newWorkspace(ids); }));
-      if (selectedRows().some(function(row) { return row.workspaceId; })) items.push(menuItem('Remove from workspace', function() { assign(null, ids); }));
+      items.push(menuItem(C.t('d_new_workspace_ellipsis'), function() { newWorkspace(ids); }));
+      if (selectedRows().some(function(row) { return row.workspaceId; })) items.push(menuItem(C.t('d_remove_from_workspace'), function() { assign(null, ids); }));
       return items;
     });
-    ui.archive = button('Archive', function(event) { run('archive', Array.from(selected), event.currentTarget); }, { class: 'small', 'data-busy-sensitive': '' }, 'archive');
-    ui.close = button('Close', function(event) { run('close', Array.from(selected), event.currentTarget); }, { class: 'small danger', 'data-busy-sensitive': '' }, 'x');
-    ui.clear = button('Clear', function() { selected.clear(); renderTabs(); }, { class: 'small quiet' });
+    ui.archive = button(C.t('ui_common_archive'), function(event) { run('archive', Array.from(selected), event.currentTarget); }, { class: 'small', 'data-busy-sensitive': '' }, 'archive');
+    ui.close = button(C.t('ui_common_close'), function(event) { run('close', Array.from(selected), event.currentTarget); }, { class: 'small danger', 'data-busy-sensitive': '' }, 'x');
+    ui.clear = button(C.t('d_clear'), function() { selected.clear(); renderTabs(); }, { class: 'small quiet' });
     ui.actions = n('div', { class: 'button-row' }, [ui.suspend, ui.wake, ui.keep, ui.move, ui.archive, ui.close, ui.clear]);
     ui.bar = n('div', { class: 'selection-bar' }, [count, ui.actions]);
-    ui.list = n('ul', { class: 'tab-list', 'aria-label': 'Tabs' });
-    ui.empty = empty('No tabs match', 'Try a different search or filter.');
+    ui.list = n('ul', { class: 'tab-list', 'aria-label': C.t('d_view_tabs') });
+    ui.empty = empty(C.t('d_no_tabs_match'), C.t('d_try_other_filter'));
     return ui;
   }
 
@@ -340,7 +340,7 @@
     ui.status.querySelectorAll('input').forEach(function(input) { input.checked = input.value === route.status; });
     var labels = windowLabels();
     if (route.window !== 'all' && !labels.has(Number(route.window))) route.window = 'all';
-    var options = [['all', 'All windows']].concat(Array.from(labels).map(function(pair) { return [String(pair[0]), pair[1] + (pair[0] === data.focusedWindowId ? ' (this one)' : '')]; }));
+    var options = [['all', C.t('d_all_windows')]].concat(Array.from(labels).map(function(pair) { return [String(pair[0]), pair[1] + (pair[0] === data.focusedWindowId ? C.t('d_window_current') : '')]; }));
     var signature = JSON.stringify(options);
     if (ui.windowSelect.dataset.signature !== signature) {
       ui.windowSelect.replaceChildren.apply(ui.windowSelect, options.map(function(option) { return n('option', { value: option[0], text: option[1] }); }));
@@ -367,7 +367,7 @@
       if (showHeadings && row.windowId !== lastWindow) {
         lastWindow = row.windowId;
         var heading = headingNodes.get(row.windowId) || n('li', { class: 'window-heading', role: 'presentation' });
-        heading.textContent = labels.get(row.windowId) + (row.windowId === data.focusedWindowId ? ' · this window' : '') + ' · ' + plural(perWindow.get(row.windowId), 'tab');
+        heading.textContent = labels.get(row.windowId) + (row.windowId === data.focusedWindowId ? C.t('d_window_heading_current') : '') + ' · ' + C.plural(perWindow.get(row.windowId), 'ui_common_tab', 'ui_common_tabs');
         headingNodes.set(row.windowId, heading);
         nodes.push(heading);
       }
@@ -384,8 +384,8 @@
     ui.empty.hidden = !!visible.length;
     if (!visible.length) {
       var filtered = route.query || route.status !== 'all' || route.window !== 'all';
-      ui.empty.querySelector('h2').textContent = filtered ? 'No tabs match' : route.workspace ? 'No open tabs in this workspace' : 'No tabs to show';
-      ui.empty.querySelector('p').textContent = filtered ? 'Try a different search or filter.' : route.workspace ? 'Use “Switch to” above to reopen its saved tabs, or move tabs here from the Tabs page.' : 'Open some web pages and they’ll appear here.';
+      ui.empty.querySelector('h2').textContent = filtered ? C.t('d_no_tabs_match') : route.workspace ? C.t('d_no_tabs_in_workspace') : C.t('d_no_tabs_to_show');
+      ui.empty.querySelector('p').textContent = filtered ? C.t('d_try_other_filter') : route.workspace ? C.t('d_workspace_empty_hint') : C.t('d_tabs_empty_hint');
     }
 
     var picked = selectedRows();
@@ -395,8 +395,8 @@
     ui.selectAll.indeterminate = shownSelected > 0 && shownSelected < visible.length;
     ui.selectAll.disabled = !visible.length;
     var awake = visible.filter(function(row) { return !row.asleep; }).length;
-    ui.count.textContent = picked.length ? picked.length + ' selected' : plural(visible.length, 'tab');
-    ui.countMuted.textContent = picked.length || !visible.length ? '' : awake === visible.length ? '· all awake' : !awake ? '· all asleep' : '· ' + awake + ' awake · ' + (visible.length - awake) + ' asleep';
+    ui.count.textContent = picked.length ? picked.length + C.t('d_selected_suffix') : C.plural(visible.length, 'ui_common_tab', 'ui_common_tabs');
+    ui.countMuted.textContent = picked.length || !visible.length ? '' : awake === visible.length ? C.t('d_all_awake_muted') : !awake ? C.t('d_all_asleep_muted') : '· ' + awake + C.t('d_awake_muted_separator') + (visible.length - awake) + C.t('d_asleep_muted_suffix');
     ui.actions.hidden = !picked.length;
     ui.suspend.dataset.blocked = String(!picked.some(function(row) { return !row.asleep; }));
     ui.wake.dataset.blocked = String(!picked.some(function(row) { return row.asleep; }));
@@ -431,11 +431,11 @@
     item.classList.toggle('is-selected', selected.has(row.id));
     item.classList.toggle('is-asleep', row.asleep);
     parts.check.checked = selected.has(row.id);
-    parts.check.setAttribute('aria-label', 'Select ' + tabTitle(row));
+    parts.check.setAttribute('aria-label', C.t('d_select_tab') + tabTitle(row));
     var icon = C.favicon(row.originalUrl);
     if (parts.favicon.getAttribute('src') !== icon) parts.favicon.src = icon;
     parts.title.textContent = tabTitle(row);
-    parts.title.title = 'Go to ' + tabTitle(row);
+    parts.title.title = C.t('d_go_to_tab') + tabTitle(row);
     var focusable = row.id === focusId;
     parts.title.tabIndex = focusable ? 0 : -1;
     parts.action.tabIndex = focusable ? 0 : -1;
@@ -445,11 +445,11 @@
     var workspace = row.workspaceId && workspaceById(row.workspaceId);
     if (workspace && route.workspace !== workspace.id) tags.push(n('span', { class: 'tag' }, [dot(workspace.color), workspace.name]));
     if (row.groupTitle) tags.push(n('span', { class: 'tag' }, [dot(row.groupColor), row.groupTitle]));
-    if (row.pinned) tags.push(n('span', { class: 'tag', text: 'Pinned' }));
-    if (row.audible) tags.push(n('span', { class: 'tag', text: 'Playing audio' }));
-    if (row.dirty && !row.asleep) tags.push(n('span', { class: 'tag warn', text: 'Unsaved typing' }));
-    if (row.snooze && !row.asleep) tags.push(n('span', { class: 'tag warn', text: 'Kept awake ' + until(row.snooze) }));
-    if ((row.protectionReasons || []).includes('Always keep awake')) tags.push(n('span', { class: 'tag warn', text: 'Site always awake' }));
+    if (row.pinned) tags.push(n('span', { class: 'tag', text: C.t('ui_common_pinned') }));
+    if (row.audible) tags.push(n('span', { class: 'tag', text: C.t('ui_common_playing_audio') }));
+    if (row.dirty && !row.asleep) tags.push(n('span', { class: 'tag warn', text: C.t('ui_common_unsaved_typing') }));
+    if (row.snooze && !row.asleep) tags.push(n('span', { class: 'tag warn', text: C.t('d_kept_awake_tag') + until(row.snooze) }));
+    if ((row.protectionReasons || []).includes('Always keep awake')) tags.push(n('span', { class: 'tag warn', text: C.t('d_site_always_awake') }));
     var signature = tags.map(function(tag) { return tag.textContent; }).join('|');
     if (parts.sub.dataset.tags !== signature) {
       Array.from(parts.sub.children).slice(1).forEach(function(child) { child.remove(); });
@@ -457,9 +457,9 @@
       parts.sub.dataset.tags = signature;
     }
     // The action button already says Suspend or Wake; only call out the states worth noticing.
-    parts.state.textContent = row.asleep ? 'Asleep' : row.status === 'loading' ? 'Loading' : '';
+    parts.state.textContent = row.asleep ? C.t('d_filter_asleep') : row.status === 'loading' ? C.t('ui_common_loading') : '';
     parts.state.className = 'state ' + (row.asleep ? 'asleep' : row.status === 'loading' ? 'loading' : '');
-    parts.action.replaceChildren(C.icon(row.asleep ? 'sun' : 'moon'), row.asleep ? 'Wake' : 'Suspend');
+    parts.action.replaceChildren(C.icon(row.asleep ? 'sun' : 'moon'), row.asleep ? C.t('ui_common_wake') : C.t('ui_common_suspend'));
     parts.action.setAttribute('aria-label', (row.asleep ? 'Wake ' : 'Suspend ') + tabTitle(row));
   }
   function rowKeys(event, item) {
@@ -486,13 +486,13 @@
   }
   async function snooze(ids, value) {
     var result = await operation(value ? 'snooze.set' : 'snooze.clear', Object.assign({ tabIds: ids }, value || {}));
-    if (result) showResult(value ? 'Keeping ' + plural(result.changed.length, 'tab') + ' awake ' + until(result) + '.' : 'Stopped keeping ' + plural(result.changed.length, 'tab') + ' awake.');
+    if (result) showResult(value ? C.t('d_keeping') + C.plural(result.changed.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_keeping_suffix') + until(result) + C.t('ui_common_sentence_end') : C.t('d_stopped_keeping') + C.plural(result.changed.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_stopped_keeping_suffix'));
   }
   async function assign(workspace, ids) {
     var result = await operation('workspace.assign', { id: workspace ? workspace.id : null, tabIds: ids });
     if (!result) return;
     selected.clear();
-    showResult(workspace ? 'Moved ' + plural(result.changed.length, 'tab') + ' to ' + workspace.name + '.' : 'Removed ' + plural(result.changed.length, 'tab') + ' from their workspace.', { skipped: result.skipped });
+    showResult(workspace ? C.t('d_moved_to_workspace', C.plural(result.changed.length, 'ui_common_tab', 'ui_common_tabs'), workspace.name) : C.t('d_removed') + C.plural(result.changed.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_removed_from_workspace'), { skipped: result.skipped });
     render();
   }
   function unusedColor() {
@@ -500,14 +500,14 @@
     return COLORS.find(function(color) { return !used.has(color); }) || COLORS[data.workspaces.length % COLORS.length];
   }
   async function newWorkspace(ids) {
-    var input = n('input', { type: 'text', maxlength: '60', placeholder: 'e.g. Work, Trip planning', required: '' });
-    var accepted = await C.confirm({ title: 'New workspace', text: ids.length ? 'The ' + plural(ids.length, 'selected tab') + ' will move into it.' : '', detail: C.field('Name', input), accept: 'Create workspace', focus: input });
+    var input = n('input', { type: 'text', maxlength: '60', placeholder: C.t('d_workspace_name_example'), required: '' });
+    var accepted = await C.confirm({ title: C.t('ui_common_new_workspace'), text: ids.length ? C.t('d_workspace_create_hint', C.plural(ids.length, 'ui_common_selected_tab', 'ui_common_selected_tabs')) : '', detail: C.field(C.t('ui_common_name'), input), accept: C.t('ui_common_create_workspace'), focus: input });
     var name = input.value.trim();
     if (!accepted || !name) return;
     var result = await operation('workspace.create', { name: name, color: unusedColor(), tabIds: ids });
     if (!result) return;
     selected.clear();
-    showResult('Created ' + name + (ids.length ? ' with ' + plural((result.changed || []).length, 'tab') + '.' : '.'));
+    showResult(C.t('d_created') + name + (ids.length ? C.t('d_created_with') + C.plural((result.changed || []).length, 'ui_common_tab', 'ui_common_tabs') + C.t('ui_common_sentence_end') : '.'));
     render();
   }
 
@@ -522,7 +522,7 @@
   async function closeDuplicates(groups, trigger) {
     var plans = groups.map(function(group) { return { survivorId: survivorOf(group), tabIds: group.tabs.map(function(row) { return row.id; }) }; });
     var extra = plans.reduce(function(total, plan) { return total + plan.tabIds.length - 1; }, 0);
-    if (!await C.confirm({ title: 'Close ' + plural(extra, 'extra copy', 'extra copies') + '?', text: 'One copy of each page stays open. Copies with unsaved typing stay open too. You can undo this.', accept: 'Close ' + plural(extra, 'copy', 'copies'), destructive: true })) return;
+    if (!await C.confirm({ title: C.t('d_close_copies_title', C.plural(extra, 'ui_common_extra_copy', 'ui_common_extra_copies')), text: C.t('d_close_copies_confirm'), accept: C.t('d_close_copies_accept', C.plural(extra, 'ui_common_copy', 'ui_common_copies')), destructive: true })) return;
     var result = await operation('duplicates.merge', { groups: plans }, trigger);
     if (!result) return;
     var outcome = describe('close', result);
@@ -531,28 +531,28 @@
   function renderDuplicates() {
     contentKey = 'duplicates';
     var groups = data.duplicates || [];
-    if (!groups.length) return content.replaceChildren(empty('No duplicate tabs', 'Every open page is open only once. Pages that differ in any part of the URL count as different pages.'));
+    if (!groups.length) return content.replaceChildren(empty(C.t('d_no_duplicates'), C.t('d_no_duplicates_hint')));
     var extra = groups.reduce(function(total, group) { return total + group.tabs.length - 1; }, 0);
-    var summary = n('div', { class: 'panel inline-form summary-bar' }, [n('p', { class: 'muted', text: plural(groups.length, 'page') + ' open more than once · ' + plural(extra, 'extra copy', 'extra copies') + '.' }), button('Close all extra copies', function(event) { closeDuplicates(groups, event.currentTarget); }, { class: 'primary', 'data-busy-sensitive': '' })]);
+    var summary = n('div', { class: 'panel inline-form summary-bar' }, [n('p', { class: 'muted', text: C.plural(groups.length, 'ui_common_page', 'ui_common_pages') + C.t('d_open_more_than_once') + C.plural(extra, 'ui_common_extra_copy', 'ui_common_extra_copies') + C.t('ui_common_sentence_end') }), button(C.t('d_close_all_extra'), function(event) { closeDuplicates(groups, event.currentTarget); }, { class: 'primary', 'data-busy-sensitive': '' })]);
     var list = n('ul', { class: 'record-list' });
     groups.forEach(function(group, index) {
       var keep = survivorOf(group);
       var key = group.workspaceId + '|' + group.url;
       var item = n('li', { class: 'record' }, [
-        n('div', { class: 'record-heading' }, [n('h2', {}, [n('img', { class: 'row-favicon', src: C.favicon(group.url), alt: '' }), tabTitle(group.tabs[0])]), n('span', { class: 'tag', text: group.tabs.length + ' copies' })]),
+        n('div', { class: 'record-heading' }, [n('h2', {}, [n('img', { class: 'row-favicon', src: C.favicon(group.url), alt: '' }), tabTitle(group.tabs[0])]), n('span', { class: 'tag', text: group.tabs.length + C.t('d_copies_count') })]),
         n('p', { class: 'record-url', text: group.url }),
-        n('p', { class: 'muted', text: 'Keep this copy:' })
+        n('p', { class: 'muted', text: C.t('d_keep_this_copy') })
       ]);
       group.tabs.forEach(function(row) {
         var input = n('input', { type: 'radio', name: 'duplicate-' + index, value: row.id, checked: keep === row.id });
         input.addEventListener('change', function() { duplicateChoice.set(key, row.id); });
-        var facts = [windowLabels().get(row.windowId), 'tab ' + (Number(row.index) + 1), row.asleep ? 'asleep' : 'awake'];
-        if (row.pinned) facts.push('pinned');
-        if (row.dirty) facts.push('has unsaved typing');
-        if (row.id === group.recommendedSurvivorId) facts.push('recommended');
+        var facts = [windowLabels().get(row.windowId), C.t('d_tab_fact') + (Number(row.index) + 1), row.asleep ? 'asleep' : 'awake'];
+        if (row.pinned) facts.push(C.t('d_pinned_fact'));
+        if (row.dirty) facts.push(C.t('d_has_unsaved_typing'));
+        if (row.id === group.recommendedSurvivorId) facts.push(C.t('d_recommended_fact'));
         item.appendChild(n('label', { class: 'choice' }, [input, n('span', { text: tabTitle(row) }, [n('small', { text: facts.join(' · ') })])]));
       });
-      item.appendChild(n('div', { class: 'button-row' }, [button('Close ' + plural(group.tabs.length - 1, 'extra copy', 'extra copies'), function(event) { closeDuplicates([group], event.currentTarget); }, { 'data-busy-sensitive': '' })]));
+      item.appendChild(n('div', { class: 'button-row' }, [button(C.t('d_close_copies_accept', C.plural(group.tabs.length - 1, 'ui_common_extra_copy', 'ui_common_extra_copies')), function(event) { closeDuplicates([group], event.currentTarget); }, { 'data-busy-sensitive': '' })]));
       list.appendChild(item);
     });
     content.replaceChildren(summary, list);
@@ -564,22 +564,22 @@
     var asleep = open.filter(function(row) { return row.asleep; }).length;
     var openUids = new Set(open.map(function(row) { return row.uid; }));
     var closed = (workspace.savedTabs || []).filter(function(entry) { return !openUids.has(entry.uid); }).length;
-    var parts = [plural(open.length, 'tab') + ' open' + (!open.length ? '' : asleep === 0 ? ' (all awake)' : asleep === open.length ? ' (all asleep)' : ' (' + asleep + ' asleep)')];
-    if (closed) parts.push(closed + ' saved, not open');
+    var parts = [C.plural(open.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_workspace_open') + (!open.length ? '' : asleep === 0 ? C.t('d_all_awake_paren') : asleep === open.length ? C.t('d_all_asleep_paren') : ' (' + asleep + C.t('d_asleep_count_paren'))];
+    if (closed) parts.push(closed + C.t('d_saved_not_open'));
     var minutes = workspace.policy && workspace.policy.suspendMinutes;
-    if (minutes != null) parts.push(Number(minutes) === 0 ? 'never suspends automatically' : 'suspends after ' + timerLabel(minutes));
+    if (minutes != null) parts.push(Number(minutes) === 0 ? C.t('d_never_suspends') : C.t('d_suspends_after') + timerLabel(minutes));
     return parts.join(' · ');
   }
   function workspaceButtons(workspace, compact) {
     var current = data.currentWorkspaceId === workspace.id;
     var buttons = [
-      button(current ? 'Wake & focus here' : 'Switch to', function(event) { switchWorkspace(workspace, event.currentTarget); }, { class: 'primary small', 'data-busy-sensitive': '', title: 'Wake this workspace’s tabs and put tabs from other workspaces to sleep' }, 'sun'),
-      button('Put to sleep', function(event) { hibernate(workspace, event.currentTarget); }, { class: 'small', 'data-busy-sensitive': '' }, 'moon')
+      button(current ? C.t('d_switch_here') : C.t('d_switch_to'), function(event) { switchWorkspace(workspace, event.currentTarget); }, { class: 'primary small', 'data-busy-sensitive': '', title: C.t('d_switch_here_title') }, 'sun'),
+      button(C.t('d_put_to_sleep'), function(event) { hibernate(workspace, event.currentTarget); }, { class: 'small', 'data-busy-sensitive': '' }, 'moon')
     ];
     if (!compact) buttons.push(
-      button('Show tabs', function() { navigate('tabs', workspace.id); }, { class: 'small' }),
-      button('Edit', function() { editing = workspace.id; renderWorkspaces(); var input = content.querySelector('.panel input'); if (input) input.focus(); }, { class: 'small' }),
-      button('Delete', function(event) { deleteWorkspace(workspace, event.currentTarget); }, { class: 'small danger', 'data-busy-sensitive': '' })
+      button(C.t('d_show_tabs'), function() { navigate('tabs', workspace.id); }, { class: 'small' }),
+      button(C.t('ui_common_edit'), function() { editing = workspace.id; renderWorkspaces(); var input = content.querySelector('.panel input'); if (input) input.focus(); }, { class: 'small' }),
+      button(C.t('ui_common_delete'), function(event) { deleteWorkspace(workspace, event.currentTarget); }, { class: 'small danger', 'data-busy-sensitive': '' })
     );
     return buttons;
   }
@@ -589,55 +589,55 @@
     var woke = (result.restored || []).length + ((result.awakened && result.awakened.changed) || []).length;
     var slept = (result.changed || []).length;
     var skipped = (result.skipped || []).filter(function(row) { return !(row.reasons || []).every(function(reason) { return IGNORED.includes(reason); }); });
-    if (!result.switched) return showResult('Couldn’t switch to ' + workspace.name + '. ' + ((result.errors || [])[0] && result.errors[0].reasons ? result.errors[0].reasons.join(', ') : 'Its tabs could not be opened.'), { error: true, skipped: skipped });
-    var text = 'Switched to ' + workspace.name + '.';
-    if (woke) text += ' Woke ' + plural(woke, 'tab') + '.';
-    if (slept) text += ' Put ' + plural(slept, 'tab') + ' from other workspaces to sleep.';
-    if (skipped.length) text += ' ' + plural(skipped.length, 'tab') + ' stayed awake.';
+    if (!result.switched) return showResult(C.t('d_could_not_switch') + workspace.name + '. ' + ((result.errors || [])[0] && result.errors[0].reasons ? result.errors[0].reasons.join(', ') : C.t('d_tabs_not_opened')), { error: true, skipped: skipped });
+    var text = C.t('d_switched_to') + workspace.name + C.t('ui_common_sentence_end');
+    if (woke) text += C.t('d_woke_prefix') + C.plural(woke, 'ui_common_tab', 'ui_common_tabs') + C.t('ui_common_sentence_end');
+    if (slept) text += C.t('d_put_from_other', C.plural(slept, 'ui_common_tab', 'ui_common_tabs'));
+    if (skipped.length) text += ' ' + C.plural(skipped.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_stayed_awake_suffix');
     showResult(text, { skipped: skipped, undo: slept > 0 });
   }
   async function hibernate(workspace, trigger) {
     var result = await operation('workspace.hibernate', { id: workspace.id }, trigger);
     if (!result) return;
     var outcome = describe('suspend', result);
-    var text = outcome.changed ? 'Put ' + plural(outcome.changed, 'tab') + ' in ' + workspace.name + ' to sleep.' : 'Nothing in ' + workspace.name + ' needed to sleep.';
-    if (outcome.skipped.length) text += ' ' + plural(outcome.skipped.length, 'tab') + ' stayed awake.';
+    var text = outcome.changed ? C.t('d_hibernate_result', C.plural(outcome.changed, 'ui_common_tab', 'ui_common_tabs'), workspace.name) : C.t('d_nothing_in') + workspace.name + C.t('d_needed_to_sleep');
+    if (outcome.skipped.length) text += ' ' + C.plural(outcome.skipped.length, 'ui_common_tab', 'ui_common_tabs') + C.t('d_stayed_awake_suffix');
     showResult(text, { skipped: outcome.skipped, undo: outcome.changed > 0, force: outcome.force });
   }
   async function deleteWorkspace(workspace, trigger) {
-    var targets = [['', 'No workspace']].concat(data.workspaces.filter(function(item) { return item.id !== workspace.id; }).map(function(item) { return [item.id, item.name]; }));
+    var targets = [['', C.t('d_no_workspace_option')]].concat(data.workspaces.filter(function(item) { return item.id !== workspace.id; }).map(function(item) { return [item.id, item.name]; }));
     var reassign = C.select(targets, '');
-    var accepted = await C.confirm({ title: 'Delete ' + workspace.name + '?', text: 'Open tabs stay open. Saved tabs that aren’t open go to Archive if they have no new workspace.', detail: C.field('Move its tabs to', reassign), accept: 'Delete workspace', destructive: true });
+    var accepted = await C.confirm({ title: C.t('d_delete_prefix') + workspace.name + '?', text: C.t('d_delete_workspace_hint'), detail: C.field(C.t('d_move_tabs_to'), reassign), accept: C.t('d_delete_workspace'), destructive: true });
     if (!accepted) return;
     var result = await operation('workspace.delete', { id: workspace.id, reassignToId: reassign.value || null }, trigger);
-    if (result) showResult('Deleted ' + workspace.name + '.' + (result.archivedId ? ' Its closed tabs were saved in Archive.' : ''));
+    if (result) showResult(C.t('d_deleted') + workspace.name + C.t('ui_common_sentence_end') + (result.archivedId ? C.t('d_closed_tabs_archived') : ''));
   }
   function workspaceEditor(workspace) {
     var policy = workspace && workspace.policy || {};
     var legacy = data.legacySettings || {};
     var form = n('form', { class: 'panel' });
-    var name = n('input', { type: 'text', maxlength: '60', required: '', value: workspace ? workspace.name : '', placeholder: 'e.g. Work' });
+    var name = n('input', { type: 'text', maxlength: '60', required: '', value: workspace ? workspace.name : '', placeholder: C.t('d_workspace_name_example_short') });
     var color = workspace ? workspace.color : unusedColor();
-    var swatches = n('div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Color' });
+    var swatches = n('div', { class: 'swatches', role: 'radiogroup', 'aria-label': C.t('ui_common_color') });
     COLORS.forEach(function(value) {
       swatches.appendChild(n('label', { title: value }, [n('input', { type: 'radio', name: 'workspace-color', value: value, checked: value === color, 'aria-label': value }), n('span', { class: 'dot ' + colorClass(value) })]));
     });
-    var timer = C.select([['', 'Same as Settings (' + timerLabel(legacy.gsTimeToSuspend) + ')']].concat(TIMER_OPTIONS), policy.suspendMinutes == null ? '' : String(policy.suspendMinutes));
+    var timer = C.select([['', C.t('d_same_as_settings_with') + timerLabel(legacy.gsTimeToSuspend) + ')']].concat(TIMER_OPTIONS), policy.suspendMinutes == null ? '' : String(policy.suspendMinutes));
     var rules = {};
-    var more = n('details', {}, [n('summary', { text: 'More rules' })]);
+    var more = n('details', {}, [n('summary', { text: C.t('d_more_rules') })]);
     var grid = n('div', { class: 'form-grid' });
-    [['ignorePinned', 'Keep pinned tabs awake'], ['ignoreAudio', 'Keep tabs playing audio awake'], ['ignoreForms', 'Keep tabs with unsaved typing awake'], ['ignoreActive', 'Keep each window’s active tab awake']].forEach(function(pair) {
-      rules[pair[0]] = C.select([['', 'Same as Settings'], ['true', 'Yes'], ['false', 'No']], policy[pair[0]] == null ? '' : String(policy[pair[0]]));
+    [['ignorePinned', C.t('d_keep_pinned_awake')], ['ignoreAudio', C.t('d_keep_audio_awake')], ['ignoreForms', C.t('d_keep_forms_awake')], ['ignoreActive', C.t('d_keep_active_awake')]].forEach(function(pair) {
+      rules[pair[0]] = C.select([['', C.t('d_same_as_settings')], ['true', C.t('ui_common_yes')], ['false', C.t('ui_common_no')]], policy[pair[0]] == null ? '' : String(policy[pair[0]]));
       grid.appendChild(C.field(pair[1], rules[pair[0]]));
     });
-    rules.countEnabled = C.select([['', 'Same as Settings'], ['true', 'On'], ['false', 'Off']], policy.countEnabled == null ? '' : String(policy.countEnabled));
+    rules.countEnabled = C.select([['', C.t('d_same_as_settings')], ['true', C.t('ui_common_on')], ['false', C.t('ui_common_off')]], policy.countEnabled == null ? '' : String(policy.countEnabled));
     var limit = n('input', { type: 'number', min: '2', step: '1', value: policy.awakeLimit == null ? '' : policy.awakeLimit, placeholder: String(data.settings.awakeLimit) });
     var target = n('input', { type: 'number', min: '1', step: '1', value: policy.awakeTarget == null ? '' : policy.awakeTarget, placeholder: String(data.settings.awakeTarget) });
-    grid.append(C.field('Tab limit for this workspace', rules.countEnabled), C.field('Most tabs awake at once', limit), C.field('Then put tabs to sleep until only this many are awake', target));
+    grid.append(C.field(C.t('d_tab_limit_workspace'), rules.countEnabled), C.field(C.t('d_most_awake'), limit), C.field(C.t('d_awake_target_workspace'), target));
     more.appendChild(grid);
     var error = n('p', { class: 'error-text', hidden: true });
-    var save = n('button', { type: 'submit', class: 'primary', text: workspace ? 'Save' : 'Create workspace' });
-    form.append(n('h2', { text: workspace ? 'Edit ' + workspace.name : 'New workspace' }), n('div', { class: 'form-grid' }, [C.field('Name', name), C.field('Suspend its tabs after', timer)]), n('div', { class: 'field' }, [n('span', { text: 'Color' }), swatches]), more, error, n('div', { class: 'button-row' }, [save, C.button('Cancel', function() { editing = null; renderWorkspaces(); })]));
+    var save = n('button', { type: 'submit', class: 'primary', text: workspace ? C.t('ui_common_save') : C.t('ui_common_create_workspace') });
+    form.append(n('h2', { text: workspace ? C.t('d_edit_prefix') + workspace.name : C.t('ui_common_new_workspace') }), n('div', { class: 'form-grid' }, [C.field(C.t('ui_common_name'), name), C.field(C.t('d_suspend_its_tabs_after'), timer)]), n('div', { class: 'field' }, [n('span', { text: C.t('ui_common_color') }), swatches]), more, error, n('div', { class: 'button-row' }, [save, C.button(C.t('ui_common_cancel'), function() { editing = null; renderWorkspaces(); })]));
     form.addEventListener('submit', async function(event) {
       event.preventDefault();
       if (!name.value.trim()) { name.focus(); return; }
@@ -645,31 +645,32 @@
       Object.keys(rules).forEach(function(key) { updated[key] = rules[key].value === '' ? null : rules[key].value === 'true'; });
       var effectiveLimit = updated.awakeLimit == null ? data.settings.awakeLimit : updated.awakeLimit;
       var effectiveTarget = updated.awakeTarget == null ? data.settings.awakeTarget : updated.awakeTarget;
-      if (effectiveTarget >= effectiveLimit) { error.textContent = 'Keep fewer tabs awake than the limit.'; error.hidden = false; more.open = true; target.focus(); return; }
+      if (effectiveTarget >= effectiveLimit) { error.textContent = C.t('d_keep_fewer_awake'); error.hidden = false; more.open = true; target.focus(); return; }
       var payload = { name: name.value.trim(), color: swatches.querySelector('input:checked').value, policy: updated };
       if (workspace) payload.id = workspace.id;
       var result = await operation(workspace ? 'workspace.update' : 'workspace.create', payload, save);
       if (!result) return;
       editing = null;
-      showResult(workspace ? 'Saved ' + payload.name + '.' : 'Created ' + payload.name + '. Select tabs on the Tabs page and choose Move to → ' + payload.name + ' to add them.');
+      showResult(workspace ? C.t('d_saved_prefix') + payload.name + C.t('ui_common_sentence_end') : C.t('d_created') + payload.name + C.t('d_created_hint') + payload.name + C.t('d_to_add_them'));
       render();
     });
     return form;
   }
   function renderWorkspaces() {
     contentKey = 'workspaces';
-    $('view-actions').replaceChildren(button('New workspace', function() { editing = 'new'; renderWorkspaces(); var input = content.querySelector('.panel input'); if (input) input.focus(); }, { class: 'primary' }));
+    $('view-actions').replaceChildren(button(C.t('ui_common_new_workspace'), function() { editing = 'new'; renderWorkspaces(); var input = content.querySelector('.panel input'); if (input) input.focus(); }, { class: 'primary' }));
     var children = [];
     if (editing === 'new') children.push(workspaceEditor(null));
-    if (!data.workspaces.length && editing !== 'new') children.push(empty('No workspaces yet', 'A workspace is a named set of tabs, like “Work” or “Trip planning”, that you can put to sleep and wake together. On the Tabs page, select some tabs and choose Move to → New workspace.'));
+    if (!data.workspaces.length && editing !== 'new') children.push(empty(C.t('d_no_workspaces'), C.t('d_workspace_explainer')));
     var list = n('ul', { class: 'record-list' });
     data.workspaces.forEach(function(workspace) {
       if (editing === workspace.id) { list.appendChild(n('li', {}, [workspaceEditor(workspace)])); return; }
       var current = data.currentWorkspaceId === workspace.id;
       var open = data.tabs.filter(function(row) { return row.workspaceId === workspace.id; });
       var status = current ? 'Current' : workspace.hibernated || (open.length && open.every(function(row) { return row.asleep; })) ? 'Asleep' : open.length ? 'Awake' : 'Not open';
+      var statusKey = { Current: 'ui_common_current', Asleep: 'ui_common_asleep', Awake: 'ui_common_awake', 'Not open': 'ui_common_not_open' }[status];
       list.appendChild(n('li', { class: 'record' }, [
-        n('div', { class: 'record-heading' }, [n('h2', {}, [dot(workspace.color), workspace.name]), n('span', { class: 'state ' + (status === 'Asleep' ? 'asleep' : status === 'Not open' ? 'loading' : 'awake'), text: status })]),
+        n('div', { class: 'record-heading' }, [n('h2', {}, [dot(workspace.color), workspace.name]), n('span', { class: 'state ' + (status === 'Asleep' ? 'asleep' : status === 'Not open' ? 'loading' : 'awake'), text: C.t(statusKey) })]),
         n('p', { class: 'record-meta', text: workspaceSummary(workspace) }),
         n('div', { class: 'button-row' }, workspaceButtons(workspace, false))
       ]));
@@ -681,7 +682,7 @@
 
   /* ---------- Snapshots ---------- */
   function tabsDetails(entries) {
-    var detail = n('details', {}, [n('summary', { text: 'Show ' + plural(entries.length, 'tab') })]);
+    var detail = n('details', {}, [n('summary', { text: C.t('d_show_count') + C.plural(entries.length, 'ui_common_tab', 'ui_common_tabs') })]);
     detail.addEventListener('toggle', function() {
       if (!detail.open || detail.children.length > 1) return;
       detail.appendChild(n('ul', { class: 'record-tabs' }, entries.map(function(entry) { return n('li', { text: tabTitle(entry) + ' — ' + site(entry.originalUrl || entry.url) }); })));
@@ -691,33 +692,33 @@
   function renderSnapshots() {
     contentKey = 'snapshots';
     var settings = data.settings;
-    var label = n('input', { type: 'text', maxlength: '100', placeholder: 'Name (optional)', 'aria-label': 'Snapshot name' });
-    var saveButton = n('button', { type: 'submit', class: 'primary', text: 'Save snapshot now', 'data-busy-sensitive': '' });
+    var label = n('input', { type: 'text', maxlength: '100', placeholder: C.t('d_snapshot_name_optional'), 'aria-label': C.t('d_snapshot_name_aria') });
+    var saveButton = n('button', { type: 'submit', class: 'primary', text: C.t('d_save_snapshot_now'), 'data-busy-sensitive': '' });
     var form = n('form', { class: 'panel' }, [n('div', { class: 'inline-form' }, [label, saveButton]), n('p', { class: 'muted form-note' }, [settings.snapshotEnabled ?
-      'Automatic snapshots are on: every ' + timerLabel(settings.snapshotIntervalMinutes) + ', keeping the last ' + settings.snapshotKeep + '. ' :
-      'Automatic snapshots are off. ', n('a', { href: 'options.html#snapshots', text: settings.snapshotEnabled ? 'Change' : 'Turn on' })])]);
+      C.t('d_auto_snapshots_on') + timerLabel(settings.snapshotIntervalMinutes) + C.t('d_keeping_last') + settings.snapshotKeep + '. ' :
+      C.t('d_auto_snapshots_off'), n('a', { href: 'options.html#snapshots', text: settings.snapshotEnabled ? C.t('ui_common_change') : C.t('ui_common_turn_on') })])]);
     form.addEventListener('submit', async function(event) {
       event.preventDefault();
       var result = await operation('snapshot.create', { label: label.value.trim() }, saveButton);
-      if (result) showResult('Saved “' + result.label + '” with ' + plural(result.tabs.length, 'tab') + '.');
+      if (result) showResult(C.t('d_saved_quote') + result.label + C.t('d_quote_with') + C.plural(result.tabs.length, 'ui_common_tab', 'ui_common_tabs') + C.t('ui_common_sentence_end'));
     });
     var snapshots = (data.snapshots || []).slice().sort(function(a, b) { return b.createdAt - a.createdAt; });
     var children = [form];
     if (!snapshots.length) {
-      children.push(empty('No snapshots yet', 'A snapshot saves the list of tabs you have open right now, so you can reopen them later.'));
+      children.push(empty(C.t('d_no_snapshots'), C.t('d_snapshot_explainer')));
       return content.replaceChildren.apply(content, children);
     }
     var list = n('ul', { class: 'record-list' });
     snapshots.forEach(function(snapshot) {
       list.appendChild(n('li', { class: 'record' }, [
-        n('div', { class: 'record-heading' }, [n('h2', { text: snapshot.label || 'Snapshot' })]),
-        n('p', { class: 'record-meta', text: when(snapshot.createdAt) + ' · ' + plural(snapshot.tabs.length, 'tab') + (snapshot.reason === 'scheduled' ? ' · automatic' : '') }),
+        n('div', { class: 'record-heading' }, [n('h2', { text: snapshot.label || C.t('ui_common_snapshot') })]),
+        n('p', { class: 'record-meta', text: when(snapshot.createdAt) + ' · ' + C.plural(snapshot.tabs.length, 'ui_common_tab', 'ui_common_tabs') + (snapshot.reason === 'scheduled' ? C.t('d_automatic_suffix') : '') }),
         n('div', { class: 'button-row' }, [
-          button('Reopen missing tabs', function(event) { restoreSnapshot(snapshot, event.currentTarget); }, { class: 'small primary', 'data-busy-sensitive': '', title: 'Reopen this snapshot’s tabs that aren’t open now. They open asleep.' }),
-          button('Delete', async function(event) {
+          button(C.t('d_reopen_missing'), function(event) { restoreSnapshot(snapshot, event.currentTarget); }, { class: 'small primary', 'data-busy-sensitive': '', title: C.t('d_reopen_snapshot_title') }),
+          button(C.t('ui_common_delete'), async function(event) {
             var trigger = event.currentTarget;
-            if (!await C.confirm({ title: 'Delete this snapshot?', text: 'Only the saved list is deleted. Your open tabs don’t change.', accept: 'Delete snapshot', destructive: true })) return;
-            if (await operation('snapshot.delete', { id: snapshot.id }, trigger)) showResult('Snapshot deleted.');
+            if (!await C.confirm({ title: C.t('d_delete_snapshot_confirm'), text: C.t('d_delete_snapshot_hint'), accept: C.t('d_delete_snapshot'), destructive: true })) return;
+            if (await operation('snapshot.delete', { id: snapshot.id }, trigger)) showResult(C.t('d_snapshot_deleted'));
           }, { class: 'small danger', 'data-busy-sensitive': '' })
         ]),
         tabsDetails(snapshot.tabs)
@@ -732,27 +733,27 @@
     var result = await operation('snapshot.restore', { id: snapshot.id }, trigger);
     if (!result) return;
     var reopened = (result.created || []).length;
-    var text = reopened ? 'Reopened ' + plural(reopened, 'tab') + ' from “' + snapshot.label + '”. ' + (reopened === 1 ? 'It’s asleep until you open it.' : 'They’re asleep until you open them.') : 'All of this snapshot’s tabs are already open.';
-    if (result.alreadyOpen && reopened) text += ' ' + plural(result.alreadyOpen, 'tab') + ' were already open.';
+    var text = reopened ? C.t('d_reopened') + C.plural(reopened, 'ui_common_tab', 'ui_common_tabs') + C.t('d_from_quote') + snapshot.label + C.t('d_quote_close') + ' ' + (reopened === 1 ? C.t('d_snapshot_asleep_single') : C.t('d_snapshot_asleep_plural')) : C.t('d_snapshot_all_open');
+    if (result.alreadyOpen && reopened) text += ' ' + C.plural(result.alreadyOpen, 'ui_common_tab', 'ui_common_tabs') + C.t('d_already_open_suffix');
     showResult(text, { skipped: result.skipped, undo: reopened > 0 });
   }
   function compareSection(snapshots) {
-    var options = snapshots.map(function(snapshot) { return [snapshot.id, (snapshot.label || 'Snapshot') + ' — ' + when(snapshot.createdAt)]; });
+    var options = snapshots.map(function(snapshot) { return [snapshot.id, (snapshot.label || C.t('ui_common_snapshot')) + ' — ' + when(snapshot.createdAt)]; });
     if (!snapshots.some(function(item) { return item.id === compareState.before; })) compareState.before = snapshots[1].id;
     if (!snapshots.some(function(item) { return item.id === compareState.after; })) compareState.after = snapshots[0].id;
     var before = C.select(options, compareState.before), after = C.select(options, compareState.after);
     before.addEventListener('change', function() { compareState.before = before.value; });
     after.addEventListener('change', function() { compareState.after = after.value; });
     var output = n('div');
-    var section = n('details', { class: 'panel' }, [n('summary', { text: 'Compare two snapshots' }), n('div', { class: 'form-grid' }, [C.field('Older', before), C.field('Newer', after)]), C.button('Compare', async function() {
-      if (before.value === after.value) { output.replaceChildren(n('p', { class: 'error-text', text: 'Choose two different snapshots.' })); return; }
+    var section = n('details', { class: 'panel' }, [n('summary', { text: C.t('d_compare_snapshots') }), n('div', { class: 'form-grid' }, [C.field(C.t('ui_common_older'), before), C.field(C.t('ui_common_newer'), after)]), C.button(C.t('d_compare'), async function() {
+      if (before.value === after.value) { output.replaceChildren(n('p', { class: 'error-text', text: C.t('d_choose_two_snapshots') })); return; }
       try {
         var diff = await C.request('snapshot.compare', { beforeId: before.value, afterId: after.value });
-        var parts = [n('p', { class: 'diff-summary', text: diff.added.length + ' added · ' + diff.removed.length + ' removed · ' + diff.changed.length + ' moved or changed · ' + diff.unchangedCount + ' unchanged' })];
-        [['Added', diff.added], ['Removed', diff.removed]].forEach(function(pair) {
+        var parts = [n('p', { class: 'diff-summary', text: diff.added.length + C.t('d_added_separator') + diff.removed.length + C.t('d_removed_separator') + diff.changed.length + C.t('d_changed_separator') + diff.unchangedCount + C.t('d_unchanged_suffix') })];
+        [[C.t('ui_common_added'), diff.added], [C.t('ui_common_removed'), diff.removed]].forEach(function(pair) {
           if (pair[1].length) parts.push(n('h3', { text: pair[0] }), n('ul', { class: 'record-tabs' }, pair[1].map(function(entry) { return n('li', { text: tabTitle(entry) + ' — ' + site(entry.originalUrl || entry.url) }); })));
         });
-        if (diff.changed.length) parts.push(n('h3', { text: 'Moved or changed' }), n('ul', { class: 'record-tabs' }, diff.changed.map(function(change) { return n('li', { text: tabTitle(change.after) + ' — ' + change.fields.join(', ') }); })));
+        if (diff.changed.length) parts.push(n('h3', { text: C.t('ui_common_moved_or_changed') }), n('ul', { class: 'record-tabs' }, diff.changed.map(function(change) { return n('li', { text: tabTitle(change.after) + ' — ' + change.fields.join(', ') }); })));
         output.replaceChildren.apply(output, parts);
       } catch (error) { output.replaceChildren(n('p', { class: 'error-text', text: error.message })); }
     }), output]);
@@ -764,21 +765,21 @@
   function renderArchive() {
     contentKey = 'archive';
     var archives = (data.archive || []).slice().sort(function(a, b) { return b.createdAt - a.createdAt; });
-    if (!archives.length) return content.replaceChildren(empty('Nothing archived', 'Archiving closes tabs but keeps them here so you can bring them back. On the Tabs page, select tabs and choose Archive.'));
+    if (!archives.length) return content.replaceChildren(empty(C.t('d_nothing_archived'), C.t('d_archive_explainer')));
     var list = n('ul', { class: 'record-list' });
     archives.forEach(function(entry) {
       list.appendChild(n('li', { class: 'record' }, [
-        n('div', { class: 'record-heading' }, [n('h2', { text: entry.label || 'Archived tabs' })]),
-        n('p', { class: 'record-meta', text: when(entry.createdAt) + ' · ' + plural(entry.tabs.length, 'tab') }),
+        n('div', { class: 'record-heading' }, [n('h2', { text: entry.label || C.t('ui_common_archived_tabs') })]),
+        n('p', { class: 'record-meta', text: when(entry.createdAt) + ' · ' + C.plural(entry.tabs.length, 'ui_common_tab', 'ui_common_tabs') }),
         n('div', { class: 'button-row' }, [
-          button('Restore', async function(event) {
+          button(C.t('ui_common_restore'), async function(event) {
             var result = await operation('archive.restore', { id: entry.id }, event.currentTarget);
-            if (result) showResult('Restored ' + plural((result.restored || []).length, 'tab') + '.' + (result.remaining ? ' ' + plural(result.remaining, 'tab') + ' couldn’t be restored and stay in Archive.' : ''), { skipped: result.skipped, undo: (result.changed || []).length > 0 });
+            if (result) showResult(C.t('d_restored') + C.plural((result.restored || []).length, 'ui_common_tab', 'ui_common_tabs') + C.t('ui_common_sentence_end') + (result.remaining ? ' ' + C.plural(result.remaining, 'ui_common_tab', 'ui_common_tabs') + C.t('d_could_not_restore') : ''), { skipped: result.skipped, undo: (result.changed || []).length > 0 });
           }, { class: 'small primary', 'data-busy-sensitive': '' }),
-          button('Delete', async function(event) {
+          button(C.t('ui_common_delete'), async function(event) {
             var trigger = event.currentTarget;
-            if (!await C.confirm({ title: 'Delete this archive?', text: 'These saved tabs will be gone for good. This can’t be undone.', accept: 'Delete', destructive: true })) return;
-            if (await operation('archive.delete', { id: entry.id }, trigger)) showResult('Archive deleted.');
+            if (!await C.confirm({ title: C.t('d_delete_archive_confirm'), text: C.t('d_delete_archive_hint'), accept: C.t('ui_common_delete'), destructive: true })) return;
+            if (await operation('archive.delete', { id: entry.id }, trigger)) showResult(C.t('d_archive_deleted'));
           }, { class: 'small danger', 'data-busy-sensitive': '' })
         ]),
         tabsDetails(entry.tabs)
@@ -793,7 +794,7 @@
     var result = await operation('action.undo', {}, event.currentTarget);
     if (!result) return;
     var changed = (result.changed || []).length;
-    showResult(changed ? 'Undone. ' + plural(changed, 'tab') + ' back as ' + (changed === 1 ? 'it was' : 'they were') + '.' : 'Nothing left to undo.', { skipped: result.skipped });
+    showResult(changed ? C.t('ui_common_undone') + C.plural(changed, 'ui_common_tab', 'ui_common_tabs') + C.t('d_back_as_it_was') + (changed === 1 ? C.t('ui_common_back_as_it_was') : C.t('ui_common_back_as_they_were')) + C.t('ui_common_sentence_end') : C.t('ui_common_nothing_left_to_undo'), { skipped: result.skipped });
   });
   $('result-undo').addEventListener('click', function(event) { $('undo-button').click(); event.currentTarget.hidden = true; });
   $('result-force').addEventListener('click', function(event) { if (force) run(force.action, force.ids, event.currentTarget, { ignoreDrafts: true, confirmed: true }); });

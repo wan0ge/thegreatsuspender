@@ -4,7 +4,7 @@ var gsWorkbenchActions = (function() {
   'use strict';
 
   const ACTIONS = ['suspend', 'restore', 'archive', 'close'];
-  const UNDO_SUMMARY = 'Undo restores tab URLs, tab order, groups, pins and suspension state. It cannot recover unsaved page data or application JavaScript state.';
+  const UNDO_SUMMARY = gsBrowser.i18n.getMessage('eng_undo_scope');
   const DRAFT_VERIFICATION_TIMEOUT_MS = 3000;
   // Restores are paced so a large batch doesn't load every page at once.
   const RESTORE_CONCURRENCY = 3;
@@ -31,7 +31,7 @@ var gsWorkbenchActions = (function() {
   function api(owner, name, ...args) {
     return new Promise((resolve, reject) => {
       if (!owner || typeof owner[name] !== 'function') {
-        reject(new Error('Browser API unavailable: ' + name));
+        reject(new Error(gsBrowser.i18n.getMessage('eng_browser_api_unavailable') + name));
         return;
       }
       try {
@@ -57,14 +57,14 @@ var gsWorkbenchActions = (function() {
 
   function tabIds(input) {
     if (!Array.isArray(input) || input.some(id => !Number.isInteger(id) || id < 0)) {
-      throw new Error('Select valid tab IDs.');
+      throw new Error(gsBrowser.i18n.getMessage('eng_invalid_tab_ids'));
     }
     return Array.from(new Set(input));
   }
 
   function validateAction(action) {
     if (!ACTIONS.includes(action)) {
-      throw new Error('Unsupported tab action: ' + action);
+      throw new Error(gsBrowser.i18n.getMessage('eng_unsupported_action') + action);
     }
   }
 
@@ -104,7 +104,7 @@ var gsWorkbenchActions = (function() {
   async function readRow(id, reference) {
     const tab = await api(gsBrowser.tabs, 'get', id);
     if (tab.incognito || gsUtils.isSpecialTab(tab) || gsUtils.isFileTab(tab) && gsUtils.isBlockedFileTab(tab)) {
-      throw new Error('Tab is not an eligible normal browser page.');
+      throw new Error(gsBrowser.i18n.getMessage('eng_tab_not_eligible'));
     }
     const meta = gsWorkbench.getMeta(id) || {};
     const row = {
@@ -147,7 +147,7 @@ var gsWorkbenchActions = (function() {
     }
     const expected = options.expectedTabs.find(entry => entry.id === row.id);
     return !expected || expected.uid !== row.uid || expected.originalUrl !== row.originalUrl ?
-      ['Page changed since preview'] : [];
+      [gsBrowser.i18n.getMessage('eng_page_changed_preview')] : [];
   }
 
   async function inspect(action, reference, options) {
@@ -156,7 +156,7 @@ var gsWorkbenchActions = (function() {
       row = await readRow(reference.id, reference);
       let reasons = expectedReasons(row, options);
       if (!reasons.length && (row.uid !== reference.uid || row.originalUrl !== reference.originalUrl)) {
-        reasons = ['Page changed during this operation'];
+        reasons = [gsBrowser.i18n.getMessage('eng_page_changed_operation')];
       }
       if (!reasons.length && action === 'suspend' && row.asleep) {
         reasons = ['already-asleep'];
@@ -170,7 +170,7 @@ var gsWorkbenchActions = (function() {
       if (!reasons.length) {
         const current = await readRow(row.id, row);
         if (current.uid !== row.uid || current.originalUrl !== row.originalUrl) {
-          reasons = ['Page changed during safety check'];
+          reasons = [gsBrowser.i18n.getMessage('eng_page_changed_safety')];
         } else {
           row = current;
           reasons = gsWorkbench.getProtectionReasonsSync(row, action, options);
@@ -178,7 +178,7 @@ var gsWorkbenchActions = (function() {
       }
       return { row, reasons };
     } catch (error) {
-      return { row, reasons: ['Unable to verify tab: ' + error.message] };
+      return { row, reasons: [gsBrowser.i18n.getMessage('eng_verify_tab_failed') + error.message] };
     }
   }
 
@@ -230,18 +230,18 @@ var gsWorkbenchActions = (function() {
         }
       };
       const updated = id => { if (id === tabId) check(); };
-      const removed = id => { if (id === tabId) finish(new Error('Tab was removed before navigation finished.')); };
+      const removed = id => { if (id === tabId) finish(new Error(gsBrowser.i18n.getMessage('eng_tab_removed_navigation'))); };
       gsBrowser.tabs.onUpdated.addListener(updated);
       gsBrowser.tabs.onRemoved.addListener(removed);
       interval = setInterval(check, 300);
       Promise.resolve().then(() => trigger(() => finished)).then(result => {
         if (finished) return;
         if (result === false || result === null) {
-          finish(new Error('Browser declined the requested transition.'));
+          finish(new Error(gsBrowser.i18n.getMessage('eng_browser_declined_transition')));
           return;
         }
         admitted = true;
-        timer = setTimeout(() => finish(new Error('Navigation did not finish in time; the tab remains available for retry.')), timeoutMs || 60000);
+        timer = setTimeout(() => finish(new Error(gsBrowser.i18n.getMessage('eng_navigation_timeout'))), timeoutMs || 60000);
         check();
       }, error => finish(error));
     });
@@ -266,7 +266,7 @@ var gsWorkbenchActions = (function() {
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => {
         expired = true;
-        reject(new Error('The page did not respond to draft verification.'));
+        reject(new Error(gsBrowser.i18n.getMessage('eng_draft_no_response')));
       }, DRAFT_VERIFICATION_TIMEOUT_MS);
     });
     return Promise.race([pending, timeout]).finally(() => clearTimeout(timer));
@@ -288,7 +288,7 @@ var gsWorkbenchActions = (function() {
     if (response.dirty && !ignoreDrafts) throw noAction('Unsaved form or editable content');
     if (response.documentUrl && response.documentUrl !== row.originalUrl) {
       if (response.draftLease) release(row, response.draftLease);
-      throw noAction('Page changed at execution; its new page was not changed');
+      throw noAction(gsBrowser.i18n.getMessage('eng_page_changed_execution'));
     }
     return response.draftLease && response.draftLease.expiresAt > Date.now() ? response.draftLease : null;
   }
@@ -323,9 +323,9 @@ var gsWorkbenchActions = (function() {
             let reasons = checked.reasons;
             if (!reasons.length && typeof options.guard === 'function') {
               const guarded = await options.guard(checked.row);
-              reasons = Array.isArray(guarded) ? guarded : ['Action guard could not verify safety'];
+              reasons = Array.isArray(guarded) ? guarded : [gsBrowser.i18n.getMessage('eng_guard_unverified')];
             }
-            if (!reasons.length) reasons = ['Browser declined suspension without changing the tab'];
+            if (!reasons.length) reasons = [gsBrowser.i18n.getMessage('eng_suspend_declined')];
             const error = noAction(reasons.join(', '));
             error.reasons = reasons;
             throw error;
@@ -347,18 +347,18 @@ var gsWorkbenchActions = (function() {
   async function wake(row, options) {
     const current = await readRow(row.id, row);
     if (current.uid !== row.uid || current.originalUrl !== row.originalUrl) {
-      throw noAction('Page changed before restore; the current page was not replaced');
+      throw noAction(gsBrowser.i18n.getMessage('eng_page_changed_restore'));
     }
-    if (!current.asleep) throw noAction('Tab was restored independently before queued navigation');
+    if (!current.asleep) throw noAction(gsBrowser.i18n.getMessage('eng_restored_independently'));
     try { gsTabSuspendManager.unqueueTabForSuspension(current); } catch (error) {
-      throw new Error('Unable to cancel pending suspension: ' + error.message);
+      throw new Error(gsBrowser.i18n.getMessage('eng_cancel_pending_failed') + error.message);
     }
     return navigation(current.id, tab => !isAsleep(tab) && tab.status === 'complete', cancelled => admitRestore(async () => {
-      if (cancelled()) throw noAction('Queued restore was cancelled before navigation');
+      if (cancelled()) throw noAction(gsBrowser.i18n.getMessage('eng_queued_restore_cancelled'));
       const latest = await api(gsBrowser.tabs, 'get', current.id);
       const meta = gsWorkbench.getMeta(current.id);
       if (!meta || meta.uid !== current.uid || originalUrl(latest) !== current.originalUrl || !isAsleep(latest)) {
-        throw noAction('Queued restore no longer targets the selected sleeping page; the current page was not replaced');
+        throw noAction(gsBrowser.i18n.getMessage('eng_queued_restore_changed'));
       }
       if (gsUtils.isSuspendedTab(latest)) {
         // Preserve the legacy scroll/history/autoDiscardable restore path.
@@ -487,7 +487,7 @@ var gsWorkbenchActions = (function() {
       }
       // Preserve the pending journal entry when the browser outcome cannot be
       // verified. A later undo may recover it; do not silently throw it away.
-      await updateUndo(context, key, { failures: ['Transition outcome could not be verified: ' + error.message] });
+      await updateUndo(context, key, { failures: [gsBrowser.i18n.getMessage('eng_transition_unverified') + error.message] });
       return null;
     }
     if (!matchesSnapshot(current, before)) {
@@ -529,7 +529,7 @@ var gsWorkbenchActions = (function() {
           await gsWorkbench.update(state => {
             let archive = state.archive.find(entry => entry.id === context.id);
             if (!archive) {
-              archive = { id: context.id, label: options.label || 'Archived tabs', reason: options.reason || 'bulk-archive', createdAt: Date.now(), tabs: [] };
+              archive = { id: context.id, label: options.label || gsBrowser.i18n.getMessage('ui_common_archived_tabs'), reason: options.reason || 'bulk-archive', createdAt: Date.now(), tabs: [] };
               state.archive.push(archive);
             }
             archive.tabs.push(before);
@@ -538,13 +538,13 @@ var gsWorkbenchActions = (function() {
         }
         const finalRow = await readRow(row.id, row);
         if (finalRow.uid !== row.uid || finalRow.originalUrl !== row.originalUrl) {
-          throw new Error('Page changed before execution');
+          throw new Error(gsBrowser.i18n.getMessage('eng_page_changed_before_execution'));
         }
         const finalReasons = gsWorkbench.getProtectionReasonsSync(finalRow, action, options);
         if (finalReasons.length) throw new Error(finalReasons.join(', '));
         if (typeof options.guard === 'function') {
           const guardReasons = await options.guard(finalRow);
-          if (!Array.isArray(guardReasons)) throw new Error('Action guard could not verify safety');
+          if (!Array.isArray(guardReasons)) throw new Error(gsBrowser.i18n.getMessage('eng_guard_unverified'));
           if (guardReasons.length) throw new Error(guardReasons.join(', '));
         }
         if (action === 'close' || action === 'archive') {
@@ -552,19 +552,19 @@ var gsWorkbenchActions = (function() {
           const raw = await api(gsBrowser.tabs, 'get', row.id);
           const latest = { ...finalRow, ...raw, originalUrl: originalUrl(raw), status: status(raw), asleep: isAsleep(raw) };
           if (finalRow.asleep && !latest.asleep) {
-            throw noAction('Sleeping tab woke before execution; preview its current page before closing');
+            throw noAction(gsBrowser.i18n.getMessage('eng_sleeping_woke'));
           }
           if ((gsWorkbench.getMeta(row.id) || {}).uid !== row.uid || latest.originalUrl !== row.originalUrl) {
-            throw noAction('Page changed at execution; its new page was not closed');
+            throw noAction(gsBrowser.i18n.getMessage('eng_page_changed_not_closed'));
           }
           if (typeof options.guard === 'function') {
             const guardReasons = await options.guard(latest);
-            if (!Array.isArray(guardReasons)) throw new Error('Action guard could not verify safety');
+            if (!Array.isArray(guardReasons)) throw new Error(gsBrowser.i18n.getMessage('eng_guard_unverified'));
             if (guardReasons.length) throw new Error(guardReasons.join(', '));
           }
           const reasons = gsWorkbench.getProtectionReasonsSync(latest, action, options);
           if (reasons.length) throw new Error(reasons.join(', '));
-          if (token && token.expiresAt <= Date.now()) throw new Error('Draft safety lease expired; retry this action');
+          if (token && token.expiresAt <= Date.now()) throw new Error(gsBrowser.i18n.getMessage('eng_lease_expired'));
           await api(gsBrowser.tabs, 'remove', row.id);
           await updateUndo(context, key, { status: 'changed', afterTabId: null });
         } else if (action === 'suspend') {
@@ -632,7 +632,7 @@ var gsWorkbenchActions = (function() {
   }
 
   async function restoreNow(entries, options) {
-    if (!Array.isArray(entries)) throw new Error('Provide saved tab entries.');
+    if (!Array.isArray(entries)) throw new Error(gsBrowser.i18n.getMessage('eng_provide_entries'));
     const context = operation('restore-entries', options);
     const result = [];
     result.skipped = [];
@@ -718,11 +718,11 @@ var gsWorkbenchActions = (function() {
       const url = entryUrl(entry);
       const unique = entryKey(entry, item.index);
       if (typeof url !== 'string' || !url || !/^(https?|file):\/\//i.test(url)) {
-        result.skipped.push({ entry, restoreEntryIndex: item.index, reasons: ['Saved URL is not a restorable normal browser page.'] });
+        result.skipped.push({ entry, restoreEntryIndex: item.index, reasons: [gsBrowser.i18n.getMessage('eng_saved_url_not_restorable')] });
         return Promise.resolve();
       }
       if (seenEntries.has(unique)) {
-        result.skipped.push({ entry, restoreEntryIndex: item.index, reasons: ['Duplicate saved tab identity.'] });
+        result.skipped.push({ entry, restoreEntryIndex: item.index, reasons: [gsBrowser.i18n.getMessage('eng_saved_identity_duplicate')] });
         return Promise.resolve();
       }
       seenEntries.add(unique);
@@ -747,7 +747,7 @@ var gsWorkbenchActions = (function() {
           mapping = await ensureWindow(entry);
           if (row) {
             row = await readRow(row.id, row);
-            if (row.uid !== candidate.uid || row.originalUrl !== url) throw new Error('Page changed during snapshot restore');
+            if (row.uid !== candidate.uid || row.originalUrl !== url) throw new Error(gsBrowser.i18n.getMessage('eng_page_changed_snapshot'));
             before = snapshot(candidate);
             const groupChanged = (!!entry.group !== (row.groupId >= 0)) || (entry.group &&
               (entry.group.title !== row.groupTitle || entry.group.color !== row.groupColor || !!entry.group.collapsed !== row.groupCollapsed ||
@@ -785,11 +785,11 @@ var gsWorkbenchActions = (function() {
             await gsWorkbench.attachMeta(tab.id, entry);
             await navigation(tab.id, current => (targetStatus === 'suspended' ? gsUtils.isSuspendedTab(current) : !isAsleep(current)) && current.status === 'complete',
               cancelled => admitRestore(async () => {
-                if (cancelled()) throw noAction('New restore tab was removed before navigation');
+                if (cancelled()) throw noAction(gsBrowser.i18n.getMessage('eng_restore_tab_removed'));
                 const current = await api(gsBrowser.tabs, 'get', tab.id);
                 if ((current.url || current.pendingUrl) !== 'about:blank' ||
                     (gsWorkbench.getMeta(tab.id) || {}).uid !== entry.uid) {
-                  throw noAction('New restore tab was used before navigation; its current page was not replaced');
+                  throw noAction(gsBrowser.i18n.getMessage('eng_restore_tab_used'));
                 }
                 return api(gsBrowser.tabs, 'update', tab.id, { url: targetUrl, pinned: !!entry.pinned, active: false });
               }));
@@ -818,7 +818,7 @@ var gsWorkbenchActions = (function() {
                     const latest = { ...checked.row, ...current, originalUrl: originalUrl(current), status: status(current), asleep: isAsleep(current) };
                     if ((gsWorkbench.getMeta(current.id) || {}).uid !== checked.row.uid ||
                         latest.originalUrl !== checked.row.originalUrl) {
-                      discardReasons = ['Page changed before restoring discarded status'];
+                      discardReasons = [gsBrowser.i18n.getMessage('eng_page_changed_discard')];
                       return false;
                     }
                     discardReasons = gsWorkbench.getProtectionReasonsSync(latest, 'suspend', { allowActive: true });
@@ -828,7 +828,7 @@ var gsWorkbenchActions = (function() {
                     const finalRow = { ...latest, ...finalTab, originalUrl: originalUrl(finalTab), status: status(finalTab), asleep: isAsleep(finalTab) };
                     if ((gsWorkbench.getMeta(current.id) || {}).uid !== checked.row.uid ||
                         finalRow.originalUrl !== checked.row.originalUrl) {
-                      discardReasons = ['Page changed at discard execution'];
+                      discardReasons = [gsBrowser.i18n.getMessage('eng_page_changed_discard_execution')];
                       return false;
                     }
                     discardReasons = gsWorkbench.getProtectionReasonsSync(finalRow, 'suspend', { allowActive: true });
@@ -836,7 +836,7 @@ var gsWorkbenchActions = (function() {
                     return true;
                   },
                 });
-                if (!success) throw new Error(discardReasons.join(', ') || 'Browser declined restoring discarded status');
+                if (!success) throw new Error(discardReasons.join(', ') || gsBrowser.i18n.getMessage('eng_discard_declined'));
               } finally {
                 leaseActive = false;
                 clearInterval(renew);
@@ -902,7 +902,7 @@ var gsWorkbenchActions = (function() {
         items.forEach(item => { item.targetGroupId = restoredGroupId; });
         await api(gsBrowser.tabGroups, 'update', restoredGroupId, { title: descriptor.title || '', color: descriptor.color || 'grey', collapsed: !!descriptor.collapsed });
       } catch (error) {
-        items.forEach(item => organizationFailures.set(item, 'Native group restore failed: ' + error.message));
+        items.forEach(item => organizationFailures.set(item, gsBrowser.i18n.getMessage('eng_group_restore_failed') + error.message));
       }
     }
     const units = [];
@@ -925,7 +925,7 @@ var gsWorkbenchActions = (function() {
         if (unit.groupId != null) {
           const members = (await api(gsBrowser.tabs, 'query', { groupId: unit.groupId })).sort((a, b) => a.index - b.index);
           const selected = new Set(unit.items.map(item => item.row.id));
-          if (!members.length || selected.size > members.length) throw new Error('Native group membership changed during restore.');
+          if (!members.length || selected.size > members.length) throw new Error(gsBrowser.i18n.getMessage('eng_group_membership_changed'));
           const orderedMembers = new Array(members.length);
           const overflow = [];
           for (const item of unit.items.slice().sort((a, b) => a.entry.index - b.entry.index)) {
@@ -933,7 +933,7 @@ var gsWorkbenchActions = (function() {
             if (relativeIndex >= orderedMembers.length) {
               overflow.push(item.row.id);
             } else if (orderedMembers[relativeIndex] != null) {
-              throw new Error('Saved group tab positions conflict.');
+              throw new Error(gsBrowser.i18n.getMessage('eng_group_positions_conflict'));
             } else {
               orderedMembers[relativeIndex] = item.row.id;
             }
@@ -943,7 +943,7 @@ var gsWorkbenchActions = (function() {
           for (let index = 0; index < orderedMembers.length; index += 1) {
             if (orderedMembers[index] == null) orderedMembers[index] = spare[nextSpare++];
           }
-          if (orderedMembers.some(id => !Number.isInteger(id))) throw new Error('Native group membership changed during restore.');
+          if (orderedMembers.some(id => !Number.isInteger(id))) throw new Error(gsBrowser.i18n.getMessage('eng_group_membership_changed'));
           if (members[0].index !== unit.index || members.some((member, index) => member.id !== orderedMembers[index])) {
             // Leave one member grouped at all times, keeping the native ID and
             // its organization intact while the other members reorder.
@@ -956,7 +956,7 @@ var gsWorkbenchActions = (function() {
               await api(gsBrowser.tabs, 'group', { groupId: unit.groupId, tabIds: others });
             }
             const anchorTab = await api(gsBrowser.tabs, 'get', anchor);
-            if (anchorTab.groupId !== unit.groupId) throw new Error('Native group anchor changed during restore.');
+            if (anchorTab.groupId !== unit.groupId) throw new Error(gsBrowser.i18n.getMessage('eng_group_anchor_changed'));
             await api(gsBrowser.tabGroups, 'move', unit.groupId, { windowId: unit.windowId, index: Math.max(0, unit.index) });
           }
         } else {
@@ -965,13 +965,13 @@ var gsWorkbenchActions = (function() {
           await api(gsBrowser.tabs, 'move', item.row.id, { windowId: unit.windowId, index: unit.index });
         }
       } catch (error) {
-        unit.items.forEach(item => organizationFailures.set(item, 'Tab order restore failed: ' + error.message));
+        unit.items.forEach(item => organizationFailures.set(item, gsBrowser.i18n.getMessage('eng_tab_order_failed') + error.message));
       }
     }
     for (const item of completed) {
       if (item.entry.active && (item.mapping.created || !focused || item.mapping.id !== focused.id)) {
         try { await api(gsBrowser.tabs, 'update', item.row.id, { active: true }); }
-        catch (error) { organizationFailures.set(item, 'Active tab restore failed: ' + error.message); }
+        catch (error) { organizationFailures.set(item, gsBrowser.i18n.getMessage('eng_active_tab_failed') + error.message); }
       }
     }
     for (const items of groupSets.values()) {
@@ -979,7 +979,7 @@ var gsWorkbenchActions = (function() {
       try {
         await api(gsBrowser.tabGroups, 'update', items[0].targetGroupId, { collapsed: !!items[0].entry.group.collapsed });
       } catch (error) {
-        items.forEach(item => organizationFailures.set(item, 'Group collapse restore failed: ' + error.message));
+        items.forEach(item => organizationFailures.set(item, gsBrowser.i18n.getMessage('eng_group_collapse_failed') + error.message));
       }
     }
     const completedByWindow = new Map();
@@ -1003,7 +1003,7 @@ var gsWorkbenchActions = (function() {
           if (Object.keys(details).length) await api(gsBrowser.windows, 'update', windowId, details);
         }
       } catch (error) {
-        items.forEach(item => organizationFailures.set(item, 'Window geometry restore failed: ' + error.message));
+        items.forEach(item => organizationFailures.set(item, gsBrowser.i18n.getMessage('eng_window_geometry_failed') + error.message));
       }
     }
     for (const [windowId, items] of completedByWindow) {
@@ -1014,17 +1014,17 @@ var gsWorkbenchActions = (function() {
         const desiredOrder = items.slice().sort((a, b) =>
           Number(b.entry.pinned) - Number(a.entry.pinned) || a.entry.index - b.entry.index).map(item => item.row.id);
         if (actualOrder.length !== desiredOrder.length || actualOrder.some((id, index) => id !== desiredOrder[index])) {
-          items.forEach(item => organizationFailures.set(item, 'Saved tab order could not be restored.'));
+          items.forEach(item => organizationFailures.set(item, gsBrowser.i18n.getMessage('eng_saved_order_failed')));
         }
         for (const item of items) {
           const actual = liveTabs.find(tab => tab.id === item.row.id);
           const expectedIndex = Math.min(Math.max(0, Number(item.entry.index) || 0), liveTabs.length - 1);
           if (actual && !item.mapping.created && !item.mapping.recreated && actual.index !== expectedIndex) {
-            organizationFailures.set(item, 'The saved tab position is blocked by current browser organization.');
+            organizationFailures.set(item, gsBrowser.i18n.getMessage('eng_position_blocked'));
           }
         }
       } catch (error) {
-        items.forEach(item => organizationFailures.set(item, 'Tab order could not be verified: ' + error.message));
+        items.forEach(item => organizationFailures.set(item, gsBrowser.i18n.getMessage('eng_order_unverified') + error.message));
       }
     }
     for (const item of completed) {
@@ -1045,7 +1045,7 @@ var gsWorkbenchActions = (function() {
             current.groupTitle !== (item.entry.group.title || '') ||
             current.groupColor !== (item.entry.group.color || 'grey') ||
             current.groupCollapsed !== !!item.entry.group.collapsed : current.groupId >= 0))) {
-          failed = 'Browser did not retain the requested window geometry, pin or native group organization.';
+          failed = gsBrowser.i18n.getMessage('eng_browser_organization_lost');
         }
         if (failed) {
           result.skipped.push({ entry: item.entry, restoreEntryIndex: item.index, reasons: [failed], partiallyChanged: changed });
@@ -1054,17 +1054,17 @@ var gsWorkbenchActions = (function() {
           result.push(current);
         }
       } catch (error) {
-        result.skipped.push({ entry: item.entry, restoreEntryIndex: item.index, reasons: ['Tab organization restore failed: ' + error.message], partiallyChanged: true });
+        result.skipped.push({ entry: item.entry, restoreEntryIndex: item.index, reasons: [gsBrowser.i18n.getMessage('eng_organization_restore_failed') + error.message], partiallyChanged: true });
         await observeChanged(context, item.key, item.row, item.before);
       }
     }
     for (const mapping of createdWindowStates) {
       if (mapping.placeholderId != null) {
         try { await api(gsBrowser.tabs, 'remove', mapping.placeholderId); }
-        catch (error) { result.skipped.push({ windowId: mapping.id, reasons: ['Unused restore window could not be removed: ' + error.message] }); }
+        catch (error) { result.skipped.push({ windowId: mapping.id, reasons: [gsBrowser.i18n.getMessage('eng_unused_window_remove_failed') + error.message] }); }
       } else if (mapping.state && mapping.state !== 'normal') {
         try { await api(gsBrowser.windows, 'update', mapping.id, { state: mapping.state, focused: false }); }
-        catch (error) { result.skipped.push({ windowId: mapping.id, reasons: ['Window state could not be restored: ' + error.message] }); }
+        catch (error) { result.skipped.push({ windowId: mapping.id, reasons: [gsBrowser.i18n.getMessage('eng_window_state_failed') + error.message] }); }
       }
     }
     result.sort((a, b) => a.restoreEntryIndex - b.restoreEntryIndex);
@@ -1140,17 +1140,17 @@ var gsWorkbenchActions = (function() {
         if (entry.kind === 'remove-created') {
           if (!live && entry.afterTabId != null) {
             if (rows.some(row => row.id === entry.afterTabId)) {
-              throw new Error('Created tab has changed page; it was not closed.');
+              throw new Error(gsBrowser.i18n.getMessage('eng_created_page_changed'));
             }
             let stillExists = false;
             try { await api(gsBrowser.tabs, 'get', entry.afterTabId); stillExists = true; }
             catch (error) {
               if (!/No tab|Invalid tab|not found/i.test(error.message)) throw error;
             }
-            if (stillExists) throw new Error('Created tab identity is unverified; it was not closed.');
+            if (stillExists) throw new Error(gsBrowser.i18n.getMessage('eng_created_identity_unverified'));
           }
           if (!live && entry.afterTabId == null) {
-            throw new Error('Interrupted restore has no verified created-tab identity.');
+            throw new Error(gsBrowser.i18n.getMessage('eng_interrupted_identity_missing'));
           }
           if (live) {
             const outcome = await performNow('close', [live.id], {
@@ -1159,12 +1159,12 @@ var gsWorkbenchActions = (function() {
             });
             changed.push(...outcome.changed);
             if (!outcome.changed.includes(live.id) || outcome.skipped.some(item => item.id === live.id)) {
-              throw new Error(outcome.skipped.map(item => item.reasons.join(', ')).join('; ') || 'Created tab could not be closed.');
+              throw new Error(outcome.skipped.map(item => item.reasons.join(', ')).join('; ') || gsBrowser.i18n.getMessage('eng_created_tab_close_failed'));
             }
           }
           await finishEntry(entry);
         } else {
-          if (!entry.before) throw new Error('Undo entry has no saved tab snapshot.');
+          if (!entry.before) throw new Error(gsBrowser.i18n.getMessage('eng_undo_entry_no_snapshot'));
           if (entry.status === 'pending' && live && matchesSnapshot(live, entry.before)) {
             await finishEntry(entry);
           } else {
@@ -1196,7 +1196,7 @@ var gsWorkbenchActions = (function() {
               item.entry && item.entry.uid === (entry.retrySnapshot || entry.before).uid);
             const reasons = failures.flatMap(item => item.reasons);
             const partial = restored.partial.find(item => item.restoreEntryIndex === index);
-            await failEntry(entry, reasons.length ? reasons : ['Saved tab could not be completely restored.'], partial);
+            await failEntry(entry, reasons.length ? reasons : [gsBrowser.i18n.getMessage('eng_entry_partially_restored')], partial);
           }
         }
       }
@@ -1211,7 +1211,7 @@ var gsWorkbenchActions = (function() {
 
   async function archiveRestore(payload) {
     const archive = copy(gsWorkbench.getState().archive.find(entry => entry.id === payload.id));
-    if (!archive) throw new Error('Archive not found.');
+    if (!archive) throw new Error(gsBrowser.i18n.getMessage('eng_archive_not_found'));
     const restored = await restoreNow(archive.tabs, { recordUndo: true, reason: 'archive-restore', label: archive.label });
     const successful = new Set(restored.map(row => row.restoreEntryIndex));
     await gsWorkbench.update(state => {
@@ -1241,7 +1241,7 @@ var gsWorkbenchActions = (function() {
     gsWorkbench.register('archive.restore', payload => exclusive(() => archiveRestore(payload)));
     gsWorkbench.register('archive.delete', payload => exclusive(async () => {
       const found = gsWorkbench.getState().archive.some(entry => entry.id === payload.id);
-      if (!found) throw new Error('Archive not found.');
+      if (!found) throw new Error(gsBrowser.i18n.getMessage('eng_archive_not_found'));
       await gsWorkbench.update(state => { state.archive = state.archive.filter(entry => entry.id !== payload.id); });
       return { id: payload.id, deleted: true };
     }));

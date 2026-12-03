@@ -107,7 +107,7 @@ var gsSession = (function() {
       return await recoverLostTabs(pendingRecovery);
     } catch (error) {
       await gsWorkbench.update(state => {
-        state.lastError = { message: 'Startup recovery is incomplete: ' + error.message, at: Date.now() };
+        state.lastError = { kind: 'startup-recovery', message: gsBrowser.i18n.getMessage('eng_startup_recovery_incomplete') + error.message, at: Date.now() };
       });
       return error.restored || [];
     }
@@ -142,7 +142,7 @@ var gsSession = (function() {
 
     gsUtils.log(
       'gsSession',
-      'A new version is available: ' + currentVersion + ' -> ' + newVersion
+      gsBrowser.i18n.getMessage('eng_new_version_available') + currentVersion + ' -> ' + newVersion
     );
 
     let sessionRestorePoint;
@@ -570,7 +570,7 @@ var gsSession = (function() {
     }
     if (unresolved || pendingRecovery !== session) return;
     pendingRecovery = null;
-    if ((gsWorkbench.getState().lastError || {}).message && gsWorkbench.getState().lastError.message.startsWith('Startup recovery is incomplete:')) {
+    if ((gsWorkbench.getState().lastError || {}).kind === 'startup-recovery') {
       await gsWorkbench.update(state => { delete state.lastError; });
     }
   }
@@ -633,7 +633,7 @@ var gsSession = (function() {
       throw error;
     }
     pendingRecovery = null;
-    if ((gsWorkbench.getState().lastError || {}).message && gsWorkbench.getState().lastError.message.startsWith('Startup recovery is incomplete:')) {
+    if ((gsWorkbench.getState().lastError || {}).kind === 'startup-recovery') {
       await gsWorkbench.update(state => { delete state.lastError; });
     }
     await updateCurrentSession();
@@ -649,11 +649,11 @@ var gsSession = (function() {
     const deadline = Date.now() + 15000;
     while (Date.now() < deadline) {
       const tab = await browserCall('tabs', 'get', tabId);
-      if (tab.incognito) throw new Error('The restored page belongs to a private window.');
+      if (tab.incognito) throw new Error(gsBrowser.i18n.getMessage('eng_restored_page_private'));
       if (tab.status === 'complete' && !tab.discarded && !gsUtils.isSuspendedTab(tab)) return tab;
       await gsUtils.setTimeout(50);
     }
-    throw new Error('The browser page did not finish loading; its tab remains available.');
+    throw new Error(gsBrowser.i18n.getMessage('eng_browser_page_not_loaded'));
   }
 
   async function restoreBrowserPages(entries, restored, existingWindow) {
@@ -676,7 +676,7 @@ var gsSession = (function() {
           const window = await browserCall('windows', 'create', details);
           windowId = window.id;
           tab = window.tabs && window.tabs[0];
-          if (!tab) throw new Error('The browser did not return the created page.');
+          if (!tab) throw new Error(gsBrowser.i18n.getMessage('eng_browser_no_created_page'));
           await browserCall('tabs', 'update', tab.id, { pinned: !!entry.pinned });
         } else {
           tab = await browserCall('tabs', 'create', {
@@ -711,7 +711,7 @@ var gsSession = (function() {
         if (!additions.length) continue;
         const normalGroups = new Set(members.filter(item => !created.includes(item) && item.row.groupId >= 0)
           .map(item => item.row.groupId));
-        if (normalGroups.size > 1) throw new Error('Saved native group identity changed during browser-page restore.');
+        if (normalGroups.size > 1) throw new Error(gsBrowser.i18n.getMessage('eng_saved_group_identity_changed'));
         const groupId = await browserCall('tabs', 'group', {
           ...(normalGroups.size ? { groupId: Array.from(normalGroups)[0] } : { createProperties: { windowId } }),
           tabIds: additions.map(item => item.row.id),
@@ -725,7 +725,7 @@ var gsSession = (function() {
       const units = new Map();
       for (const item of items) {
         const tab = actual.get(item.row.id);
-        if (!tab) throw new Error('A restored tab disappeared before browser-page placement.');
+        if (!tab) throw new Error(gsBrowser.i18n.getMessage('eng_restored_tab_disappeared'));
         const key = tab.groupId >= 0 ? 'group:' + tab.groupId : 'tab:' + tab.id;
         if (!units.has(key)) {
           units.set(key, { groupId: tab.groupId, pinned: !!item.entry.pinned, items: [], index: item.entry.group &&
@@ -745,7 +745,7 @@ var gsSession = (function() {
         for (const item of unit.items.slice().sort((a, b) => a.entry.index - b.entry.index)) {
           const index = Math.max(0, (Number(item.entry.index) || 0) - unit.index);
           if (index >= order.length) overflow.push(item.row.id);
-          else if (order[index] != null) throw new Error('Saved native group positions conflict.');
+          else if (order[index] != null) throw new Error(gsBrowser.i18n.getMessage('eng_saved_group_positions_conflict'));
           else order[index] = item.row.id;
         }
         const spare = members.filter(tab => !selected.has(tab.id)).map(tab => tab.id).concat(overflow);
@@ -753,7 +753,7 @@ var gsSession = (function() {
         for (let index = 0; index < order.length; index += 1) {
           if (order[index] == null) order[index] = spare[next++];
         }
-        if (order.some(id => !Number.isInteger(id))) throw new Error('Native group membership changed during browser-page restore.');
+        if (order.some(id => !Number.isInteger(id))) throw new Error(gsBrowser.i18n.getMessage('eng_native_group_membership_changed'));
         if (members[0].index !== unit.index || members.some((tab, index) => tab.id !== order[index])) {
           const others = order.slice(1);
           if (others.length) await browserCall('tabs', 'ungroup', others);
@@ -771,11 +771,11 @@ var gsSession = (function() {
       for (const members of savedGroups.values()) {
         const group = members[0].entry.group;
         const current = await browserCall('tabs', 'get', members[0].row.id);
-        if (current.groupId < 0) throw new Error('Saved native group membership was not retained.');
+        if (current.groupId < 0) throw new Error(gsBrowser.i18n.getMessage('eng_native_group_membership_lost'));
         const actualGroup = await browserCall('tabGroups', 'update', current.groupId, { collapsed: !!group.collapsed });
         if (actualGroup.title !== (group.title || '') || actualGroup.color !== (group.color || 'grey') ||
             actualGroup.collapsed !== !!group.collapsed) {
-          throw new Error('The browser did not retain the saved native group details.');
+          throw new Error(gsBrowser.i18n.getMessage('eng_native_group_details_lost'));
         }
       }
       if (!normalRows.length) {
@@ -792,7 +792,7 @@ var gsSession = (function() {
         const current = await browserCall('windows', 'get', windowId);
         if (bounds.state && current.state !== bounds.state || (!bounds.state || bounds.state === 'normal') &&
             ['left', 'top', 'width', 'height'].some(name => Number.isInteger(bounds[name]) && current[name] !== bounds[name])) {
-          throw new Error('The browser did not retain the saved window geometry.');
+          throw new Error(gsBrowser.i18n.getMessage('eng_window_geometry_lost'));
         }
       }
       const placed = (await browserCall('tabs', 'query', { windowId })).sort((a, b) => a.index - b.index);
@@ -801,7 +801,7 @@ var gsSession = (function() {
       const expected = items.slice().sort((a, b) => Number(b.entry.pinned) - Number(a.entry.pinned) || a.entry.index - b.entry.index);
       if (order.length !== expected.length || order.some((tab, index) =>
         tab.id !== expected[index].row.id || tab.pinned !== !!expected[index].entry.pinned)) {
-        throw new Error('The browser did not retain the saved tab order or pins.');
+        throw new Error(gsBrowser.i18n.getMessage('eng_tab_order_pins_lost'));
       }
       const byId = new Map(placed.map(tab => [tab.id, tab]));
       for (let index = 0; index < restored.length; index += 1) {

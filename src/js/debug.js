@@ -23,10 +23,10 @@
       legacyUi.bind(document.getElementById(id), async function() {
         var payload = {}; payload[flags[id]] = !data[flags[id]];
         Object.assign(data, await C.request('legacy.debug.update', payload));
-        showFlags(); legacyUi.status('Debug preference updated.', 'success');
+        showFlags(); legacyUi.status(C.t('x_debug_updated'), 'success');
       });
     });
-    legacyUi.bind(document.getElementById('claimSuspendedTabs'), async function() { var result = await C.request('legacy.debug.claim'); legacyUi.status(C.resultText(result, 'Suspended tabs claimed.'), 'success'); await refresh(); });
+    legacyUi.bind(document.getElementById('claimSuspendedTabs'), async function() { var result = await C.request('legacy.debug.claim'); legacyUi.status(C.resultText(result, C.t('x_claimed_tabs')), 'success'); await refresh(); });
     var url = 'chrome://extensions/?id=' + chrome.runtime.id;
     document.getElementById('backgroundPage').href = url;
     legacyUi.bind(document.getElementById('backgroundPage'), function() { return C.api(chrome.tabs, 'create', [{ url: url }]); });

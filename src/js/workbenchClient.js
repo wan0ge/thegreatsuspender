@@ -2,17 +2,28 @@
 var workbenchClient = (function() {
   'use strict';
 
+  function t(key) {
+    var values = Array.prototype.slice.call(arguments, 1);
+    return chrome.i18n.getMessage(key).replace(/\{\{GS_SUB_(\d+)\}\}/g, function(match, index) {
+      return values[index] == null ? '' : String(values[index]);
+    });
+  }
+
+  function plural(count, singularKey, pluralKey) {
+    return count + ' ' + t(count === 1 ? singularKey : pluralKey || singularKey);
+  }
+
   function request(command, payload) {
     return new Promise(function(resolve, reject) {
       if (!window.chrome || !chrome.runtime || !chrome.runtime.sendMessage) {
-        reject(new Error('This page must be opened inside the installed extension.'));
+        reject(new Error(t('ui_client_wrong_context')));
         return;
       }
       chrome.runtime.sendMessage({ action: 'workbench', command: command, payload: payload || {} }, function(response) {
         var error = chrome.runtime.lastError;
         if (error) return reject(new Error(error.message));
         if (!response || response.ok !== true) {
-          return reject(new Error(response && response.error ? response.error : 'The extension did not respond. Reload this page to reconnect.'));
+          return reject(new Error(response && response.error ? response.error : t('ui_client_no_response')));
         }
         resolve(response.data);
       });
@@ -21,7 +32,7 @@ var workbenchClient = (function() {
 
   function api(object, method, args) {
     return new Promise(function(resolve, reject) {
-      if (!object || typeof object[method] !== 'function') return reject(new Error('The browser does not support ' + method + '.'));
+      if (!object || typeof object[method] !== 'function') return reject(new Error(t('ui_client_unsupported_api') + method + t('ui_common_sentence_end')));
       try {
         object[method].apply(object, (args || []).concat(function(value) {
           var error = chrome.runtime.lastError;
@@ -77,23 +88,23 @@ var workbenchClient = (function() {
   }
 
   function date(value) {
-    return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Not recorded';
+    return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : t('ui_common_not_recorded');
   }
 
   function duration(ms) {
-    if (!Number.isFinite(Number(ms))) return 'Not recorded';
+    if (!Number.isFinite(Number(ms))) return t('ui_common_not_recorded');
     var minutes = Math.floor(Math.max(0, Number(ms)) / 60000);
-    if (minutes < 1) return 'Less than a minute';
-    if (minutes < 60) return minutes + ' min';
+    if (minutes < 1) return t('ui_common_less_than_a_minute');
+    if (minutes < 60) return minutes + t('ui_common_min');
     var hours = Math.floor(minutes / 60);
-    return hours + ' h' + (minutes % 60 ? ' ' + minutes % 60 + ' min' : '');
+    return hours + t('ui_common_h') + (minutes % 60 ? ' ' + minutes % 60 + t('ui_common_min') : '');
   }
 
   function expiry(value) {
     if (!value) return '';
-    if (value.session) return 'Until browser restart';
-    if (value.until) return 'Until ' + date(value.until);
-    return 'Until ended';
+    if (value.session) return t('ui_common_until_browser_restart');
+    if (value.until) return t('ui_common_until_prefix') + date(value.until);
+    return t('ui_common_until_ended');
   }
 
   // The chosen theme is remembered so the next page opens in it without a flash.
@@ -143,17 +154,17 @@ var workbenchClient = (function() {
     if (result && typeof result.summary === 'string') return result.summary;
     var detail = collectResults(result);
     var parts = [];
-    if (detail.changed.length) parts.push(detail.changed.length + ' tab' + (detail.changed.length === 1 ? '' : 's') + ' changed');
-    if (result && Array.isArray(result.restored)) parts.push(result.restored.length + ' tabs restored');
-    if (detail.skipped.length) parts.push(detail.skipped.length + ' protected or unavailable tabs skipped');
-    if (detail.errors.length) parts.push(detail.errors.length + ' errors');
+    if (detail.changed.length) parts.push(t('ui_client_changed_count', detail.changed.length, detail.changed.length === 1 ? '' : 's'));
+    if (result && Array.isArray(result.restored)) parts.push(t('ui_client_restored_count', result.restored.length));
+    if (detail.skipped.length) parts.push(t('ui_client_skipped_count', detail.skipped.length));
+    if (detail.errors.length) parts.push(detail.errors.length + ' ' + t('ui_common_errors'));
     if (result && Array.isArray(result.scopes)) {
-      if (!result.scopes.length) parts.push('You are under your tab limit, so nothing needed to sleep');
+      if (!result.scopes.length) parts.push(t('ui_client_no_limit_pressure'));
       result.scopes.forEach(function(scope) {
-        parts.push((scope.workspaceId ? 'Workspace limit' : 'Tab limit') + ': ' + scope.before + ' → ' + scope.after + ' awake' + (scope.reachedTarget ? '' : ' (some tabs are kept awake, so the target wasn’t reached)'));
+        parts.push((scope.workspaceId ? t('ui_client_workspace_limit') : t('ui_client_tab_limit')) + ': ' + scope.before + ' → ' + scope.after + t('ui_client_awake_suffix') + (scope.reachedTarget ? '' : t('ui_client_target_not_reached')));
       });
     }
-    return parts.length ? parts.join('; ') + '.' : fallback || 'Saved.';
+    return parts.length ? parts.join(t('ui_common_list_separator')) + t('ui_common_sentence_end') : fallback || t('ui_common_saved_dot');
   }
 
   function renderResult(element, result, fallback) {
@@ -163,13 +174,13 @@ var workbenchClient = (function() {
       var list = node('ul', { class: 'reason-list' });
       detail.skipped.forEach(function(row) {
         var saved = row.entry && (row.entry.before || row.entry.after || row.entry.restored);
-        list.appendChild(node('li', {}, [node('strong', { text: row.title || row.originalUrl || row.url || saved && (saved.title || saved.originalUrl || saved.url) || 'Tab ' + (row.id || row.tabId || '') }), node('span', { text: (row.reasons || [row.reason || 'Unavailable']).join(', ') })]));
+        list.appendChild(node('li', {}, [node('strong', { text: row.title || row.originalUrl || row.url || saved && (saved.title || saved.originalUrl || saved.url) || t('ui_client_tab_unnamed') + (row.id || row.tabId || '') }), node('span', { text: (row.reasons || [row.reason || t('ui_common_unavailable')]).join(', ') })]));
       });
       element.appendChild(list);
     }
-    detail.errors.forEach(function(error) { element.appendChild(node('p', { class: 'error-text', text: typeof error === 'string' ? error : error.error || error.message || 'An operation could not be completed.' })); });
-    detail.warnings.forEach(function(warning) { element.appendChild(node('p', { class: 'warning-text', text: typeof warning === 'string' ? warning : warning.message || 'The operation completed with a warning.' })); });
-    if (result && Number.isFinite(result.remaining) && result.remaining > 0) element.appendChild(node('p', { class: 'warning-text', text: result.remaining + ' saved entries remain. Resolve the skipped reasons before retrying.' }));
+    detail.errors.forEach(function(error) { element.appendChild(node('p', { class: 'error-text', text: typeof error === 'string' ? error : error.error || error.message || t('ui_client_operation_failed') })); });
+    detail.warnings.forEach(function(warning) { element.appendChild(node('p', { class: 'warning-text', text: typeof warning === 'string' ? warning : warning.message || t('ui_client_operation_warning') })); });
+    if (result && Number.isFinite(result.remaining) && result.remaining > 0) element.appendChild(node('p', { class: 'warning-text', text: result.remaining + t('ui_client_remaining_entries') }));
     element.hidden = false;
   }
 
@@ -179,8 +190,8 @@ var workbenchClient = (function() {
     return new Promise(function(resolve) {
       var dialog = node('dialog', { class: 'confirm-dialog', 'aria-labelledby': 'confirmation-title' });
       var title = node('h2', { id: 'confirmation-title', text: options.title });
-      var cancel = button('Cancel', function() { finish(false); });
-      var accept = button(options.accept || 'Confirm', function() { finish(true); }, { class: options.destructive ? 'danger solid' : 'primary' });
+      var cancel = button(t('ui_common_cancel'), function() { finish(false); });
+      var accept = button(options.accept || t('ui_common_confirm'), function() { finish(true); }, { class: options.destructive ? 'danger solid' : 'primary' });
       var form = node('form', { method: 'dialog' });
       form.addEventListener('submit', function(event) { event.preventDefault(); finish(true); });
       form.append(title);
@@ -204,18 +215,28 @@ var workbenchClient = (function() {
 
   // Plain-language versions of the engine's reasons a tab was left as it was.
   var REASONS = {
-    'Unsaved form or editable content': 'You typed something that may not be saved',
-    'Always keep awake': 'This site is set to stay awake',
-    'Snoozed': 'Kept awake for now',
-    'Temporarily excluded': 'Paused with the keyboard shortcut',
-    'Page is still loading': 'Still loading',
-    'Playing audio': 'Playing audio',
-    'Pinned tab': 'Pinned',
-    'Active tab': 'You’re viewing it',
-    'Browser is offline': 'You’re offline',
-    'Computer is charging': 'Your computer is plugged in',
-    'Browser, private, or extension page': 'Browser pages can’t be suspended',
-    'tab-unavailable-or-excluded': 'This tab can’t be suspended'
+    'Unsaved form or editable content': t('ui_reason_unsaved'),
+    'Always keep awake': t('ui_reason_always_awake'),
+    'Snoozed': t('ui_reason_snoozed'),
+    'Temporarily excluded': t('ui_reason_temporary'),
+    'Page is still loading': t('ui_reason_loading'),
+    'Playing audio': t('ui_common_playing_audio'),
+    'Pinned tab': t('ui_common_pinned'),
+    'Active tab': t('ui_reason_active'),
+    'Browser is offline': t('ui_reason_offline'),
+    'Computer is charging': t('ui_reason_charging'),
+    'Browser, private, or extension page': t('ui_reason_browser_pages'),
+    'tab-unavailable-or-excluded': t('ui_reason_tab_unavailable'),
+    'Tab is still loading': t('ui_reason_tab_still_loading'),
+    'Browser or extension page': t('ui_reason_browser_or_extension_page'),
+    'Local file access is disabled': t('ui_reason_local_file_disabled'),
+    'Automatic suspension is disabled': t('ui_reason_auto_suspend_disabled'),
+    'Form input protection': t('ui_reason_form_input'),
+    'Never-suspend list': t('ui_reason_never_list'),
+    'Charging protection': t('ui_reason_charging_protection'),
+    'Offline protection': t('ui_reason_offline_protection'),
+    'Tab state could not be verified': t('ui_reason_state_unverified'),
+    'Protected by legacy suspension preferences.': t('ui_reason_legacy_protected')
   };
   function reasonText(reason) { return REASONS[reason] || reason; }
 
@@ -239,7 +260,7 @@ var workbenchClient = (function() {
   }
 
   async function focusTab(row) {
-    if (!row) throw new Error('Select a tab first.');
+    if (!row) throw new Error(t('ui_client_select_tab_first'));
     await api(chrome.tabs, 'update', [row.id, { active: true }]);
     await api(chrome.windows, 'update', [row.windowId, { focused: true }]);
   }
@@ -253,5 +274,5 @@ var workbenchClient = (function() {
     }
   }
 
-  return { request: request, api: api, node: node, button: button, select: select, field: field, check: check, notice: notice, date: date, duration: duration, expiry: expiry, theme: theme, subscribe: subscribe, collectResults: collectResults, resultText: resultText, renderResult: renderResult, confirm: confirm, openPage: openPage, focusTab: focusTab, searchKeys: searchKeys, favicon: favicon, icon: icon, reasonText: reasonText };
+  return { t: t, plural: plural, request: request, api: api, node: node, button: button, select: select, field: field, check: check, notice: notice, date: date, duration: duration, expiry: expiry, theme: theme, subscribe: subscribe, collectResults: collectResults, resultText: resultText, renderResult: renderResult, confirm: confirm, openPage: openPage, focusTab: focusTab, searchKeys: searchKeys, favicon: favicon, icon: icon, reasonText: reasonText };
 })();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Great Suspender</title>
+  <title data-i18n="__MSG_ext_extension_name__">The Great Suspender</title>
   <link rel="stylesheet" href="css/workbench.css">
   <link rel="stylesheet" href="css/popup.css">
   <script src="js/workbenchClient.js"></script>
@@ -24,64 +24,64 @@
       <div class="current-tab">
         <span class="current-favicon" aria-hidden="true"><img id="current-favicon" src="img/ic_suspendy_16x16.png" alt="" width="16" height="16"></span>
         <div class="current-text">
-          <h1 id="current-title">Loading current tab…</h1>
+          <h1 id="current-title" data-i18n="__MSG_p_loading_current_tab__">Loading current tab…</h1>
           <p class="current-meta"><span id="current-site"></span><span class="current-state" id="current-state"></span></p>
         </div>
       </div>
 
       <button type="button" class="hero-action" id="primary-action" disabled>
         <svg class="icon" aria-hidden="true"><use href="#i-moon" id="primary-icon"></use></svg>
-        <span id="primary-label">Suspend this tab</span>
+        <span id="primary-label" data-i18n="__MSG_p_suspend_this__">Suspend this tab</span>
         <kbd id="primary-shortcut" hidden></kbd>
       </button>
       <p class="current-note" id="current-note" hidden></p>
 
       <div class="keep-awake" id="keep-awake">
-        <p class="keep-awake-label" id="keep-awake-label">Keep this tab awake</p>
+        <p class="keep-awake-label" id="keep-awake-label" data-i18n="__MSG_p_keep_tab_awake__">Keep this tab awake</p>
         <div class="chip-row" id="keep-awake-options" role="group" aria-labelledby="keep-awake-label">
-          <button type="button" class="chip" id="snooze-hour">1 hour</button>
-          <button type="button" class="chip" id="snooze-restart">Until restart</button>
-          <button type="button" class="chip" id="never-site">Always on this site</button>
+          <button type="button" class="chip" id="snooze-hour" data-i18n="__MSG_p_snooze_hour__">1 hour</button>
+          <button type="button" class="chip" id="snooze-restart" data-i18n="__MSG_p_until_restart__">Until restart</button>
+          <button type="button" class="chip" id="never-site" data-i18n="__MSG_p_always_on_site__">Always on this site</button>
         </div>
         <div class="keep-awake-status" id="keep-awake-status" hidden>
           <span id="keep-awake-text"></span>
-          <button type="button" class="link-button" id="keep-awake-end">Turn off</button>
+          <button type="button" class="link-button" id="keep-awake-end" data-i18n="__MSG_p_turn_off__">Turn off</button>
         </div>
       </div>
     </section>
 
     <section class="others" aria-labelledby="others-title">
       <div class="others-heading">
-        <h2 id="others-title">Other tabs</h2>
+        <h2 id="others-title" data-i18n="__MSG_p_other_tabs__">Other tabs</h2>
         <fieldset class="segmented">
-          <legend class="sr-only">Which tabs</legend>
-          <label><input type="radio" name="scope" value="window" checked><span>This window</span></label>
-          <label><input type="radio" name="scope" value="all"><span>All windows</span></label>
+          <legend class="sr-only" data-i18n="__MSG_p_which_tabs__">Which tabs</legend>
+          <label><input type="radio" name="scope" value="window" checked><span data-i18n="__MSG_p_this_window__">This window</span></label>
+          <label><input type="radio" name="scope" value="all"><span data-i18n="__MSG_p_all_windows__">All windows</span></label>
         </fieldset>
       </div>
       <div class="others-actions">
         <button type="button" id="others-suspend" disabled>
-          <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>Suspend others
+          <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg><span data-i18n="__MSG_p_suspend_others__">Suspend others</span>
         </button>
         <button type="button" id="others-wake" disabled>
-          <svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg>Wake all
+          <svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg><span data-i18n="__MSG_p_wake_all__">Wake all</span>
         </button>
       </div>
-      <p class="others-count" id="others-count">Counting tabs…</p>
+      <p class="others-count" id="others-count" data-i18n="__MSG_p_counting_tabs__">Counting tabs…</p>
     </section>
 
     <div class="result" id="result" role="status" aria-live="polite" hidden>
       <div class="result-line">
         <p id="result-text"></p>
         <div class="result-actions">
-          <button type="button" class="link-button" id="force" hidden>Suspend anyway</button>
+          <button type="button" class="link-button" id="force" hidden data-i18n="__MSG_ui_common_suspend_anyway__">Suspend anyway</button>
           <button type="button" class="link-button" id="undo" hidden>
-            <svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg>Undo
+            <svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg><span data-i18n="__MSG_ui_common_undo__">Undo</span>
           </button>
         </div>
       </div>
       <details id="result-details" hidden>
-        <summary id="result-summary">Why some tabs stayed awake</summary>
+        <summary id="result-summary" data-i18n="__MSG_p_result_summary__">Why some tabs stayed awake</summary>
         <ul class="reason-list" id="result-reasons"></ul>
       </details>
     </div>
@@ -89,12 +89,12 @@
 
   <footer class="popup-footer">
     <form class="footer-search" id="search-form">
-      <label class="sr-only" for="search">Search all tabs</label>
+      <label class="sr-only" for="search" data-i18n="__MSG_ui_common_search_all_tabs__">Search all tabs</label>
       <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-      <input type="search" id="search" placeholder="Search all tabs" autocomplete="off">
+      <input type="search" id="search" placeholder="Search all tabs" data-i18n-placeholder="__MSG_ui_common_search_all_tabs__" autocomplete="off">
     </form>
-    <button type="button" class="footer-button" id="open-dashboard">All tabs</button>
-    <button type="button" class="footer-button icon-only" id="open-settings" aria-label="Settings" title="Settings">
+    <button type="button" class="footer-button" id="open-dashboard" data-i18n="__MSG_ui_common_all_tabs__">All tabs</button>
+    <button type="button" class="footer-button icon-only" id="open-settings" data-i18n-aria-label="__MSG_ui_common_settings__" aria-label="Settings" data-i18n-tooltip="__MSG_ui_common_settings__" title="Settings">
       <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
     </button>
   </footer>

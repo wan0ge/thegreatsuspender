@@ -9,7 +9,7 @@ var gsLegacyRpc = (function() {
   }
 
   function requireNormal(sender) {
-    if (isPrivate(sender)) throw new Error('Session history, recovery and debugging are unavailable in private windows.');
+    if (isPrivate(sender)) throw new Error(gsBrowser.i18n.getMessage('eng_private_history_unavailable'));
   }
 
   function browserCall(namespace, method, ...args) {
@@ -42,12 +42,12 @@ var gsLegacyRpc = (function() {
   }
 
   async function getSession(sessionId) {
-    if (typeof sessionId !== 'string' || !sessionId) throw new Error('A session ID is required.');
+    if (typeof sessionId !== 'string' || !sessionId) throw new Error(gsBrowser.i18n.getMessage('eng_session_id_required'));
     return normalizeSession(await gsIndexedDb.fetchSessionBySessionId(sessionId));
   }
 
   function sessionName(name) {
-    if (typeof name !== 'string' || !name.trim()) throw new Error('Enter a name for the session.');
+    if (typeof name !== 'string' || !name.trim()) throw new Error(gsBrowser.i18n.getMessage('eng_session_name_required'));
     return name.trim();
   }
 
@@ -55,7 +55,7 @@ var gsLegacyRpc = (function() {
     name = sessionName(name);
     const saved = await gsIndexedDb.fetchSavedSessions();
     const conflict = saved.find(item => item.name === name && item.sessionId !== (rename ? session.sessionId : null));
-    if (conflict && !overwrite) throw new Error('A session with this name already exists.');
+    if (conflict && !overwrite) throw new Error(gsBrowser.i18n.getMessage('eng_session_name_conflict'));
     const record = structuredClone(session);
     delete record.id;
     record.name = name;
@@ -80,12 +80,12 @@ var gsLegacyRpc = (function() {
     if (!sender || sender.id !== gsBrowser.runtime.id || !sender.tab ||
         !Number.isInteger(payload.tabId) || sender.tab.id !== payload.tabId ||
         typeof payload.url !== 'string' || sender.url !== payload.url) {
-      throw new Error('Suspended page commands must come from the current suspended tab.');
+      throw new Error(gsBrowser.i18n.getMessage('eng_suspended_command_origin'));
     }
     const tab = await gsChrome.tabsGet(payload.tabId);
     if (!tab || tab.url !== payload.url || !gsUtils.isSuspendedTab(tab) ||
         !!tab.incognito !== isPrivate(sender)) {
-      throw new Error('The suspended tab has changed or belongs to another browser context.');
+      throw new Error(gsBrowser.i18n.getMessage('eng_suspended_tab_changed'));
     }
     return tab;
   }
@@ -109,7 +109,7 @@ var gsLegacyRpc = (function() {
 
   function requirePrivate(sender) {
     if (!gsBrowser.extension.inIncognitoContext || !isPrivate(sender)) {
-      throw new Error('These legacy tab controls are available only in private windows.');
+      throw new Error(gsBrowser.i18n.getMessage('eng_private_controls_only'));
     }
   }
 
@@ -149,9 +149,9 @@ var gsLegacyRpc = (function() {
 
   async function privatePreview(payload, sender) {
     requirePrivate(sender);
-    if (!['suspend', 'restore'].includes(payload.action)) throw new Error('Choose suspend or restore.');
+    if (!['suspend', 'restore'].includes(payload.action)) throw new Error(gsBrowser.i18n.getMessage('eng_choose_action'));
     if (!Array.isArray(payload.tabIds) || payload.tabIds.some(id => !Number.isInteger(id))) {
-      throw new Error('Choose the private tabs to change.');
+      throw new Error(gsBrowser.i18n.getMessage('eng_choose_private_tabs'));
     }
     const requestedIds = [...new Set(payload.tabIds)];
     const tabs = (await gsChrome.tabsQuery({})).filter(tab => tab.incognito);
@@ -164,7 +164,7 @@ var gsLegacyRpc = (function() {
     for (const id of requestedIds) {
       const tab = tabs.find(item => item.id === id);
       if (!tab) {
-        skipped.push({ id, reasons: ['This private tab no longer exists.'] });
+        skipped.push({ id, reasons: [gsBrowser.i18n.getMessage('eng_private_tab_gone')] });
         continue;
       }
       const row = rows.get(id);
@@ -172,11 +172,11 @@ var gsLegacyRpc = (function() {
       const expected = payload.options && Array.isArray(payload.options.expectedTabs)
         ? payload.options.expectedTabs.find(item => item.id === id) : null;
       if (expected && expected.originalUrl !== row.originalUrl) {
-        reasons = ['Tab navigated after the preview.'];
+        reasons = [gsBrowser.i18n.getMessage('eng_tab_navigated')];
       } else if (payload.action === 'restore') {
-        if (!row.asleep) reasons = ['Tab is already awake.'];
+        if (!row.asleep) reasons = [gsBrowser.i18n.getMessage('eng_tab_already_awake')];
       } else if (row.asleep) {
-        reasons = ['Tab is already asleep.'];
+        reasons = [gsBrowser.i18n.getMessage('eng_tab_already_asleep')];
       } else if (!gsTabSuspendManager.checkTabEligibilityForSuspension(tab, forceLevel)) {
         reasons = row.protectionReasons.filter(reason => reason !== 'Tab state could not be verified');
         if (!reasons.length) reasons = ['Protected by legacy suspension preferences.'];
@@ -224,7 +224,7 @@ var gsLegacyRpc = (function() {
       try {
         const tab = await gsChrome.tabsGet(row.id);
         if (!tab || !tab.incognito || normalizeTab(tab).originalUrl !== row.originalUrl) {
-          skipped.push({ ...row, reasons: ['This private tab changed before the action.'] });
+          skipped.push({ ...row, reasons: [gsBrowser.i18n.getMessage('eng_private_tab_changed')] });
           continue;
         }
         let success;
@@ -243,13 +243,13 @@ var gsLegacyRpc = (function() {
           if (success) success = await waitForPrivateTransition(tab.id, current => !current.discarded);
         }
         if (success) changed.push(tab.id);
-        else skipped.push({ ...row, reasons: ['The browser did not complete the action, or protection changed.'] });
+        else skipped.push({ ...row, reasons: [gsBrowser.i18n.getMessage('eng_browser_action_incomplete')] });
       } catch (error) {
         skipped.push({ ...row, reasons: [error.message || String(error)] });
       }
     }
     return { action: payload.action, changed, skipped,
-      summary: 'Private tab controls use legacy suspension preferences. Workspace metadata, history and undo are not recorded.' };
+      summary: gsBrowser.i18n.getMessage('eng_private_controls_summary') };
   }
 
   function debugFlags() {
@@ -264,7 +264,7 @@ var gsLegacyRpc = (function() {
   function currentNotice() {
     const version = gsBrowser.runtime.getManifest().version;
     if (!gsSession.isUpdated() || gsStorage.fetchNoticeVersion() === version) return null;
-    return { version, text: gsBrowser.runtime.getManifest().name + ' was updated to version ' + version + '. Your session history and preferences remain stored locally.' };
+    return { version, text: gsBrowser.runtime.getManifest().name + gsBrowser.i18n.getMessage('eng_notice_updated') + version + gsBrowser.i18n.getMessage('eng_notice_session_local') };
   }
 
   async function initAsPromised() {
@@ -297,21 +297,21 @@ var gsLegacyRpc = (function() {
       incognito: isPrivate(sender),
     }));
     gsWorkbench.register('legacy.whitelist.check', payload => {
-      if (typeof payload.url !== 'string') throw new Error('A page URL is required.');
+      if (typeof payload.url !== 'string') throw new Error(gsBrowser.i18n.getMessage('eng_page_url_required'));
       const whitelist = payload.whitelist === undefined
         ? gsStorage.getOption(gsStorage.WHITELIST) : payload.whitelist;
-      if (typeof whitelist !== 'string') throw new Error('The whitelist must be text.');
+      if (typeof whitelist !== 'string') throw new Error(gsBrowser.i18n.getMessage('eng_whitelist_text_required'));
       const matchingEntries = whitelist.split(/[\s\n]+/).filter(item => gsUtils.testForMatch(item, payload.url));
       return { matches: matchingEntries.length > 0, matchingEntries };
     });
     gsWorkbench.register('legacy.whitelist.remove', async (payload, sender) => {
-      if (typeof payload.url !== 'string') throw new Error('A page URL is required.');
+      if (typeof payload.url !== 'string') throw new Error(gsBrowser.i18n.getMessage('eng_page_url_required'));
       const whitelist = gsStorage.getOption(gsStorage.WHITELIST);
       const value = whitelist.split(/[\s\n]+/).filter(item => item && !gsUtils.testForMatch(item, payload.url)).join('\n');
       return gsWorkbench.execute('legacy.update', { settings: { [gsStorage.WHITELIST]: value } }, sender);
     });
     gsWorkbench.register('legacy.whitelist.test', async (payload, sender) => {
-      if (typeof payload.whitelist !== 'string') throw new Error('The whitelist must be text.');
+      if (typeof payload.whitelist !== 'string') throw new Error(gsBrowser.i18n.getMessage('eng_whitelist_text_required'));
       const tabs = (await gsChrome.tabsQuery({})).filter(tab => !!tab.incognito === isPrivate(sender) &&
         !gsUtils.isSpecialTab(tab)).map(tab => normalizeTab(tab));
       return { tabs: tabs.filter(tab => gsUtils.checkSpecificWhiteList(tab.originalUrl, payload.whitelist)) };
@@ -333,12 +333,12 @@ var gsLegacyRpc = (function() {
     registerNormal('legacy.sessions.save', async payload => {
       if (payload.sessionId === gsSession.getSessionId()) await gsSession.updateCurrentSession();
       const session = await getSession(payload.sessionId);
-      if (!session) throw new Error('This session no longer exists.');
+      if (!session) throw new Error(gsBrowser.i18n.getMessage('eng_saved_session_gone'));
       return saveNamedSession(session, payload.name, payload.overwrite, false);
     });
     registerNormal('legacy.sessions.rename', async payload => {
       const session = await getSession(payload.sessionId);
-      if (!session || !session.sessionId.startsWith('_')) throw new Error('Only saved sessions can be renamed.');
+      if (!session || !session.sessionId.startsWith('_')) throw new Error(gsBrowser.i18n.getMessage('eng_only_saved_rename'));
       return saveNamedSession(session, payload.name, payload.overwrite, true);
     });
     registerNormal('legacy.sessions.delete', async payload => {
@@ -351,17 +351,17 @@ var gsLegacyRpc = (function() {
       const session = await getSession(payload.sessionId);
       if (!session) return null;
       const window = session.windows.find(item => String(item.id) === String(payload.windowId));
-      if (!window) throw new Error('This session window no longer exists.');
+      if (!window) throw new Error(gsBrowser.i18n.getMessage('eng_session_window_gone'));
       const tab = window.tabs.find(item => String(item.id) === String(payload.tabId));
-      if (!tab) throw new Error('This recorded tab no longer exists.');
+      if (!tab) throw new Error(gsBrowser.i18n.getMessage('eng_recorded_tab_gone'));
       return normalizeSession(await gsIndexedDb.removeTabFromSessionHistory(session.sessionId, window.id, tab.id));
     });
     registerNormal('legacy.sessions.restore', async payload => {
       const session = await getSession(payload.sessionId);
-      if (!session) throw new Error('This session no longer exists.');
+      if (!session) throw new Error(gsBrowser.i18n.getMessage('eng_saved_session_gone'));
       const windows = payload.windowId === undefined ? session.windows :
         session.windows.filter(window => String(window.id) === String(payload.windowId));
-      if (!windows.length) throw new Error('This session contains no windows to restore.');
+      if (!windows.length) throw new Error(gsBrowser.i18n.getMessage('eng_no_windows_to_restore'));
       const restored = [];
       const errors = [];
       for (const window of windows) {
@@ -376,7 +376,7 @@ var gsLegacyRpc = (function() {
       return { restored: restored.map(tab => normalizeTab(tab)), errors };
     });
     registerNormal('legacy.sessions.import', async payload => {
-      if (typeof payload.text !== 'string') throw new Error('Choose a text session file.');
+      if (typeof payload.text !== 'string') throw new Error(gsBrowser.i18n.getMessage('eng_choose_text_file'));
       const windows = [];
       let current = { id: 'import-window-0', tabs: [] };
       for (const input of payload.text.replace(/\r\n?/g, '\n').split('\n')) {
@@ -398,12 +398,12 @@ var gsLegacyRpc = (function() {
           index: current.tabs.length, pinned: false });
       }
       if (current.tabs.length) windows.push(current);
-      if (!windows.length) throw new Error('The file contains no supported tab URLs.');
+      if (!windows.length) throw new Error(gsBrowser.i18n.getMessage('eng_no_supported_urls'));
       return saveNamedSession({ sessionId: '', windows }, payload.name, payload.overwrite, false);
     });
     registerNormal('legacy.sessions.export', async payload => {
       const session = payload.current ? normalizeSession(await gsSession.buildCurrentSession()) : await getSession(payload.sessionId);
-      if (!session) throw new Error('There is no session to export.');
+      if (!session) throw new Error(gsBrowser.i18n.getMessage('eng_no_session_to_export'));
       const text = session.windows.map(window => window.tabs.map(tab => tab.originalUrl || tab.url).join('\n'))
         .join('\n\n') + '\n';
       return { text, filename: 'session.txt' };
@@ -424,7 +424,7 @@ var gsLegacyRpc = (function() {
       const session = await getSession(payload.sessionId);
       const window = session && session.windows.find(item => String(item.id) === String(payload.windowId));
       const tab = window && window.tabs.find(item => String(item.id) === String(payload.tabId));
-      if (!tab) throw new Error('This recovery tab no longer exists.');
+      if (!tab) throw new Error(gsBrowser.i18n.getMessage('eng_recovery_tab_gone'));
       const witnesses = new Set(window.tabs.flatMap(item => item.workbench ?
         [item.workbench.uid, ...(item.workbench.windowWitnessUids || [])] : []).filter(Boolean));
       const witnessWindows = new Set((await gsWorkbench.getTabs())
@@ -454,7 +454,7 @@ var gsLegacyRpc = (function() {
     });
     registerNormal('legacy.debug.update', async payload => {
       for (const name of ['debugInfo', 'debugError', 'discardInPlaceOfSuspend', 'useAlternateScreenCaptureLib']) {
-        if (payload[name] !== undefined && typeof payload[name] !== 'boolean') throw new Error('Debug flags must be true or false.');
+        if (payload[name] !== undefined && typeof payload[name] !== 'boolean') throw new Error(gsBrowser.i18n.getMessage('eng_debug_flags_boolean'));
       }
       if (payload.debugInfo !== undefined) gsUtils.setDebugInfo(payload.debugInfo);
       if (payload.debugError !== undefined) gsUtils.setDebugError(payload.debugError);
@@ -478,7 +478,7 @@ var gsLegacyRpc = (function() {
           gsUtils.getSuspendedTitle(tab.url), gsUtils.getSuspendedScrollPosition(tab.url));
         const updated = await gsChrome.tabsUpdate(tab.id, { url: suspendedUrl });
         if (updated) changed.push(tab.id);
-        else errors.push('Could not claim tab ' + tab.id);
+        else errors.push(gsBrowser.i18n.getMessage('eng_claim_tab_failed') + tab.id);
       }
       return { changed, errors };
     });

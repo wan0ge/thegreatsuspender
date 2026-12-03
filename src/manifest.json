@@ -87,7 +87,7 @@
       "description": "__MSG_ext_cmd_unsuspend_all_windows_description__"
     },
     "7-open-dashboard": {
-      "description": "Open the list of all tabs"
+      "description": "__MSG_ext_cmd_open_dashboard_description__"
     }
   }
 }

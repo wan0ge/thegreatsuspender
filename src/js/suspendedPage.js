@@ -27,7 +27,7 @@
     try {
       var result = await C.request('legacy.suspended.restore', { tabId: tabId, url: pageUrl });
       if (!result.restoring && result.offline) offline();
-      else if (!result.restoring) { animate(false); legacyUi.status('The tab could not be restored. Try again.', 'error'); }
+      else if (!result.restoring) { animate(false); legacyUi.status(C.t('x_tab_restore_failed'), 'error'); }
     } catch (error) { animate(false); legacyUi.error(error); }
   }
 
@@ -60,8 +60,8 @@
     var previewUri = legacyUi.imageSource(info.previewUri);
     var showPreview = info.previewMode !== '0' && !!previewUri;
     if (!preview && showPreview) {
-      var image = C.node('img', { id: 'gsPreviewImg', class: 'gsPreviewImg', alt: 'Saved screenshot of ' + (info.title || info.originalUrl) });
-      var button = C.button('' , restore, { id: 'previewRestore', class: 'preview-restore', 'data-focus-key': 'suspended-preview', 'aria-label': 'Restore ' + (info.title || info.originalUrl) });
+      var image = C.node('img', { id: 'gsPreviewImg', class: 'gsPreviewImg', alt: C.t('x_saved_screenshot_of') + (info.title || info.originalUrl) });
+      var button = C.button('' , restore, { id: 'previewRestore', class: 'preview-restore', 'data-focus-key': 'suspended-preview', 'aria-label': C.t('x_restore_prefix') + (info.title || info.originalUrl) });
       button.appendChild(image);
       preview = C.node('div', { id: 'gsPreviewContainer', class: 'gsPreviewContainer' }, [button]);
       document.body.appendChild(preview);
@@ -109,14 +109,14 @@
 
   legacyUi.start(async function() {
     var tab = await C.api(chrome.tabs, 'getCurrent');
-    if (!tab || !Number.isInteger(tab.id)) throw new Error('Open this suspended page in its original browser tab.');
+    if (!tab || !Number.isInteger(tab.id)) throw new Error(C.t('x_wrong_tab_context'));
     tabId = tab.id;
     document.getElementById('suspendedRestore').addEventListener('click', restore);
     document.getElementById('suspendedMsg').addEventListener('click', function(event) { if (!event.target.closest('button, a')) restore(event); });
     document.getElementById('gsTopBarUrl').addEventListener('click', restore);
     document.getElementById('gsTopBar').addEventListener('click', function(event) { if (!event.target.closest('#gsTopBarTitleWrap, a, button')) restore(event); });
     legacyUi.bind(document.querySelector('.watermark'), function() { return C.openPage('about.html'); });
-    window.addEventListener('beforeunload', function() { if (initialized) C.request('legacy.suspended.unload', { tabId: tabId, url: pageUrl }).catch(function(error) { console.warn('Unable to record suspended-page reload:', error.message); }); });
+    window.addEventListener('beforeunload', function() { if (initialized) C.request('legacy.suspended.unload', { tabId: tabId, url: pageUrl }).catch(function(error) { console.warn(C.t('x_record_reload_warning'), error.message); }); });
     C.subscribe(refresh);
     await refresh();
   });

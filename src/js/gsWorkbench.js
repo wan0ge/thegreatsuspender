@@ -83,7 +83,7 @@ var gsWorkbench = (() => {
   }
   function hydrate(saved) {
     if (!saved) return initialState();
-    if (saved.version !== 1) throw new Error('Unsupported local workspace data version. Export your existing sessions before changing extension versions.');
+    if (saved.version !== 1) throw new Error(gsBrowser.i18n.getMessage('eng_workspace_data_version'));
     const base = initialState();
     const value = { ...base, ...pick(saved, Object.keys(base)) };
     if (saved.lastCountResult) value.lastCountResult = saved.lastCountResult;
@@ -102,12 +102,12 @@ var gsWorkbench = (() => {
     }, 100);
   }
   function update(mutator) {
-    if (!state) return Promise.reject(new Error('Workspace storage is not ready.'));
+    if (!state) return Promise.reject(new Error(gsBrowser.i18n.getMessage('eng_workspace_storage_unready')));
     const operation = writing.then(async () => {
       const draft = clone(state);
       const result = mutator(draft);
       if (result && typeof result.then === 'function') {
-        throw new Error('Workspace transactions must not await browser operations.');
+        throw new Error(gsBrowser.i18n.getMessage('eng_workspace_transaction'));
       }
       draft.revision = state.revision + 1;
       await call(gsBrowser.storage.local, 'set', { [STORAGE_KEY]: draft });
@@ -179,17 +179,17 @@ var gsWorkbench = (() => {
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => {
         expired = true;
-        reject(new Error('The page did not respond to draft verification.'));
+        reject(new Error(gsBrowser.i18n.getMessage('eng_draft_no_response')));
       }, 3000);
     });
     const inspect = async () => {
-      if (expired) throw new Error('Draft verification timed out.');
+      if (expired) throw new Error(gsBrowser.i18n.getMessage('eng_draft_timeout'));
       try {
         return await call(gsBrowser.tabs, 'sendMessage', tab.id, { action: 'requestInfo' });
       } catch (error) {
         if (expired || !/receiving end does not exist|could not establish connection/i.test(error.message)) throw error;
         await call(gsBrowser.scripting, 'executeScript', { target: { tabId: tab.id }, files: ['js/contentscript.js'] });
-        if (expired) throw new Error('Draft verification timed out.');
+        if (expired) throw new Error(gsBrowser.i18n.getMessage('eng_draft_timeout'));
         return call(gsBrowser.tabs, 'sendMessage', tab.id, { action: 'requestInfo' });
       }
     };
@@ -199,8 +199,8 @@ var gsWorkbench = (() => {
   async function getProtectionReasons(row, action = 'suspend', options = {}) {
     let tab;
     try { tab = await call(gsBrowser.tabs, 'get', row.id); }
-    catch (_) { return ['Tab no longer exists']; }
-    if (row.originalUrl && originalUrl(tab) !== row.originalUrl) return ['Page changed since selection'];
+    catch (_) { return [gsBrowser.i18n.getMessage('eng_tab_gone')]; }
+    if (row.originalUrl && originalUrl(tab) !== row.originalUrl) return [gsBrowser.i18n.getMessage('eng_page_changed_selection')];
     if (action === 'restore') return normalTab(tab) ? [] : ['Browser, private, or extension page'];
     const reasons = getProtectionReasonsSync(tab, action, options);
     if (tabStatus(tab) === 'suspended' || tab.discarded) return reasons;
@@ -384,7 +384,7 @@ var gsWorkbench = (() => {
         meta.lastViewedAt = current.lastViewedAt;
       }
       if (Object.entries(draft.meta).some(([id, other]) => Number(id) !== tabId && other.uid === meta.uid)) {
-        throw new Error('Cannot attach the same saved tab identity to two live tabs.');
+        throw new Error(gsBrowser.i18n.getMessage('eng_duplicate_identity'));
       }
       if (meta.snooze && meta.snooze.session && meta.snooze.session !== draft.browserSession) meta.snooze = null;
       draft.meta[tabId] = meta;
@@ -411,7 +411,7 @@ var gsWorkbench = (() => {
   async function execute(command, payload = {}, sender) {
     await readyPromise;
     if (gsBrowser.extension.inIncognitoContext && command !== 'view.get' && !command.startsWith('legacy.')) {
-      throw new Error('Workspaces, snooze and undo are not available in private windows.');
+      throw new Error(gsBrowser.i18n.getMessage('eng_private_unavailable'));
     }
     const handler = commands.get(command);
     if (!handler) throw new Error(`Unknown workspace command: ${command}`);
@@ -451,23 +451,23 @@ var gsWorkbench = (() => {
   }
   function selectedIds(payload) {
     if (!Array.isArray(payload.tabIds) || !payload.tabIds.length || payload.tabIds.some(id => !Number.isInteger(id))) {
-      throw new Error('Select at least one tab.');
+      throw new Error(gsBrowser.i18n.getMessage('eng_select_at_least_one'));
     }
     return [...new Set(payload.tabIds)];
   }
   function validateSettings(patch, current) {
-    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Invalid settings.');
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error(gsBrowser.i18n.getMessage('eng_invalid_settings'));
     const allowed = Object.keys(defaults);
-    for (const key of Object.keys(patch)) if (!allowed.includes(key)) throw new Error(`Unknown setting: ${key}`);
+    for (const key of Object.keys(patch)) if (!allowed.includes(key)) throw new Error(gsBrowser.i18n.getMessage('eng_unknown_setting', [key]));
     const next = { ...current, ...patch };
-    for (const key of ['countEnabled', 'snapshotEnabled']) if (typeof next[key] !== 'boolean') throw new Error(`Invalid ${key}.`);
+    for (const key of ['countEnabled', 'snapshotEnabled']) if (typeof next[key] !== 'boolean') throw new Error(gsBrowser.i18n.getMessage('eng_invalid_setting_value', [key]));
     for (const [key, minimum, maximum, label] of [
-      ['awakeLimit', 2, 10000, 'The tab limit'], ['awakeTarget', 1, 9999, 'The number to keep awake'],
-      ['snapshotIntervalMinutes', 1, 43200, 'The snapshot interval'], ['snapshotKeep', 1, 100, 'The number of snapshots to keep'],
-    ]) if (!Number.isInteger(next[key]) || next[key] < minimum || next[key] > maximum) throw new Error(`${label} must be a whole number from ${minimum} to ${maximum}.`);
-    if (next.awakeTarget >= next.awakeLimit) throw new Error('Keep fewer tabs awake than the limit, so there is room before it triggers again.');
-    if (!['system', 'light', 'dark'].includes(next.theme)) throw new Error('Invalid theme.');
-    if (!Number.isFinite(next.lastSnapshotAt) || next.lastSnapshotAt < 0) throw new Error('Invalid snapshot date.');
+      ['awakeLimit', 2, 10000, 'The tab limit'], ['awakeTarget', 1, 9999, gsBrowser.i18n.getMessage('eng_keep_awake_label')],
+      ['snapshotIntervalMinutes', 1, 43200, gsBrowser.i18n.getMessage('eng_snapshot_interval_label')], ['snapshotKeep', 1, 100, gsBrowser.i18n.getMessage('eng_snapshot_keep_label')],
+    ]) if (!Number.isInteger(next[key]) || next[key] < minimum || next[key] > maximum) throw new Error(gsBrowser.i18n.getMessage('eng_whole_number_range', [label, minimum, maximum]));
+    if (next.awakeTarget >= next.awakeLimit) throw new Error(gsBrowser.i18n.getMessage('eng_target_below_limit'));
+    if (!['system', 'light', 'dark'].includes(next.theme)) throw new Error(gsBrowser.i18n.getMessage('eng_invalid_theme'));
+    if (!Number.isFinite(next.lastSnapshotAt) || next.lastSnapshotAt < 0) throw new Error(gsBrowser.i18n.getMessage('eng_invalid_snapshot_date'));
     return next;
   }
   // Snooze keeps tabs out of automatic suspension until a time or the next browser restart.
@@ -485,12 +485,12 @@ var gsWorkbench = (() => {
         until = tomorrow.getTime();
       } else if (payload.until !== undefined) {
         until = Number(payload.until);
-        if (!Number.isFinite(until) || until <= Date.now()) throw new Error('Choose a future time.');
+        if (!Number.isFinite(until) || until <= Date.now()) throw new Error(gsBrowser.i18n.getMessage('eng_future_time'));
       } else if (payload.minutes !== undefined) {
-        if (!Number.isFinite(payload.minutes) || payload.minutes <= 0) throw new Error('Enter a positive duration in minutes.');
+        if (!Number.isFinite(payload.minutes) || payload.minutes <= 0) throw new Error(gsBrowser.i18n.getMessage('eng_positive_minutes'));
         until = Date.now() + payload.minutes * 60000;
       }
-      if (!until && !session) throw new Error('Choose how long to keep the tab awake.');
+      if (!until && !session) throw new Error(gsBrowser.i18n.getMessage('eng_choose_duration'));
       value = { until, session };
     }
     return update(draft => {
@@ -543,7 +543,7 @@ var gsWorkbench = (() => {
         for (const row of candidates) {
           if (count <= scope.awakeTarget) break;
           const outcome = await gsWorkbenchActions.perform('suspend', [row.id], {
-            reason: scope.id ? 'Workspace awake-tab ceiling' : 'Awake-tab ceiling', recordUndo: false,
+            reason: scope.id ? gsBrowser.i18n.getMessage('eng_workspace_ceiling') : 'Awake-tab ceiling', recordUndo: false,
           });
           changed.push(...outcome.changed);
           skipped.push(...outcome.skipped);
@@ -796,11 +796,11 @@ var gsWorkbench = (() => {
     });
     register('legacy.update', async payload => {
       const patch = payload.settings;
-      if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Invalid browser settings.');
+      if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error(gsBrowser.i18n.getMessage('eng_invalid_browser_settings'));
       const old = clone(gsStorage.getSettings());
       for (const key of Object.keys(patch)) {
         if (!Object.hasOwn(old, key)) throw new Error(`Unknown browser setting: ${key}`);
-        if (gsStorage.isOptionManaged(key)) throw new Error(`Your administrator controls ${key}.`);
+        if (gsStorage.isOptionManaged(key)) throw new Error(gsBrowser.i18n.getMessage('eng_admin_controls', [key]));
       }
       const changed = Object.keys(patch).filter(key => !Object.is(old[key], patch[key]));
       for (const key of changed) gsStorage.setOptionAndSync(key, patch[key]);
@@ -873,7 +873,7 @@ var gsWorkbench = (() => {
     }
     if (!request || request.action !== 'workbench') return false;
     if (sender.id !== gsBrowser.runtime.id || !sender.url || !sender.url.startsWith(gsBrowser.runtime.getURL(''))) {
-      respond({ ok: false, error: 'Workspace commands are available only to this extension.' });
+      respond({ ok: false, error: gsBrowser.i18n.getMessage('eng_workspace_permission') });
       return false;
     }
     execute(request.command, request.payload, sender).then(data => respond({ ok: true, data }),
