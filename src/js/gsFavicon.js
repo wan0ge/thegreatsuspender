@@ -166,6 +166,7 @@ var gsFavicon = (function() {
   }
 
   async function buildFaviconMetaFromTabFavIconUrl(favIconUrl) {
+    if (!(favIconUrl && (favIconUrl.startsWith('data:image/') || favIconUrl.startsWith(gsBrowser.runtime.getURL('/'))))) return null;
     try {
       const faviconMeta = await buildFaviconMetaData(favIconUrl);
       const faviconMetaValid = await isFaviconMetaValid(faviconMeta);
@@ -301,9 +302,13 @@ var gsFavicon = (function() {
     let blobUrl;
     let decodeTimeout;
     try {
-      const response = await fetch(url, { signal: controller.signal, credentials: 'omit' });
-      if (!response.ok) throw new Error('Failed to fetch favicon: ' + response.status);
-      blobUrl = URL.createObjectURL(await response.blob());
+      let imageUrl = url;
+      if (!imageUrl.startsWith('data:image/')) {
+        const response = await fetch(url, { signal: controller.signal, credentials: 'omit' });
+        if (!response.ok) throw new Error('Failed to fetch favicon: ' + response.status);
+        blobUrl = URL.createObjectURL(await response.blob());
+        imageUrl = blobUrl;
+      }
       return await new Promise((resolve, reject) => {
         const img = new Image();
         img.onerror = () => reject(new Error('Failed to decode favicon: ' + url));
@@ -346,7 +351,7 @@ var gsFavicon = (function() {
           }
         };
         decodeTimeout = setTimeout(() => reject(new Error('Favicon decoding timed out: ' + url)), 5000);
-        img.src = blobUrl;
+        img.src = imageUrl;
       });
     } finally {
       clearTimeout(fetchTimeout);
