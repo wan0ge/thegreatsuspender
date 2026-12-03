@@ -175,7 +175,7 @@
     if (skipped.length) {
       els.resultSummary.textContent = skipped.length === 1 ? C.t(options.action === 'restore' ? 'p_why_stayed_asleep' : 'p_why_stayed_awake') : C.t('ui_common_see_why');
       els.resultReasons.replaceChildren.apply(els.resultReasons, skipped.map(function(row) {
-        return C.node('li', {}, [C.node('strong', { text: row.title || row.originalUrl || row.url || C.t('ui_common_tab') }),
+        return C.node('li', {}, [C.node('strong', { text: row.title || row.originalUrl || row.url || C.t('ui_common_tab_label') }),
           C.node('span', { text: (row.reasons || [row.reason || C.t('ui_common_unavailable')]).map(C.reasonText).join(', ') })]);
       }));
     }

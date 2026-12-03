@@ -248,7 +248,6 @@
     "ext_cmd_open_dashboard_description": { "message": "Open the list of all tabs" },
     "ui_common_tab": { "message": "Tab" },
     "ui_common_tabs": { "message": "Tabs" },
-    "ui_common_window": { "message": "Window" },
     "ui_common_untitled_tab": { "message": "Untitled tab" },
     "ui_common_local_file": { "message": "Local file" },
     "ui_common_unavailable": { "message": "Unavailable" },
@@ -924,5 +923,8 @@
     "ui_reason_legacy_protected": { "message": "Protected by legacy suspension preferences." },
     "html_tests_title": { "message": "The Great Suspender is testing" },
     "ui_common_more_tabs": { "message": "more tabs" },
-    "ui_common_archived_tab_count_plural": { "message": "archived tabs" }
+    "ui_common_archived_tab_count_plural": { "message": "archived tabs" },
+    "ui_common_comma": { "message": ", " },
+    "ui_common_window_label": { "message": "Window" },
+    "ui_common_tab_label": { "message": "Tab" }
 }

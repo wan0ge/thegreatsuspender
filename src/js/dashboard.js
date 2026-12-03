@@ -4,7 +4,7 @@
   legacyUi.localise(document);
   var C = workbenchClient, n = C.node;
   var VIEWS = {
-    tabs: [C.t('ui_common_tabs'), C.t('d_view_tabs_desc')],
+    tabs: [C.t('d_view_tabs'), C.t('d_view_tabs_desc')],
     duplicates: [C.t('d_view_duplicates'), C.t('d_view_duplicates_desc')],
     workspaces: [C.t('ui_common_workspaces'), C.t('d_view_workspaces_desc')],
     snapshots: [C.t('o_section_snapshots'), C.t('d_view_snapshots_desc')],
@@ -105,7 +105,7 @@
     $('result-summary').textContent = C.t(skipped.length === 1 ? 'ui_common_see_why' : 'ui_common_see_why_count', skipped.length);
     $('result-reasons').replaceChildren.apply($('result-reasons'), skipped.map(function(row) {
       var saved = row.entry || {};
-      return n('li', {}, [n('strong', { text: row.title || saved.title || row.originalUrl || saved.originalUrl || C.t('ui_common_tab') }), n('span', { text: (row.reasons || [row.reason || C.t('ui_common_unavailable')]).map(C.reasonText).join(', ') })]);
+      return n('li', {}, [n('strong', { text: row.title || saved.title || row.originalUrl || saved.originalUrl || C.t('ui_common_tab_label') }), n('span', { text: (row.reasons || [row.reason || C.t('ui_common_unavailable')]).map(C.reasonText).join(', ') })]);
     }));
   }
   function errorResult(error) { showResult(error && error.message || String(error), { error: true }); }
@@ -285,7 +285,7 @@
       input.addEventListener('change', function() { route.status = pair[0]; saveRoute(); renderTabs(); });
       ui.status.appendChild(n('label', {}, [input, n('span', { text: pair[1] })]));
     });
-    ui.windowSelect = n('select', { 'aria-label': C.t('ui_common_window') });
+    ui.windowSelect = n('select', { 'aria-label': C.t('ui_common_window_label') });
     ui.windowSelect.addEventListener('change', function() { route.window = ui.windowSelect.value; saveRoute(); renderTabs(); });
     ui.filters = n('div', { class: 'filters' }, [searchField, ui.status, ui.windowSelect]);
 

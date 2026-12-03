@@ -161,7 +161,7 @@ var workbenchClient = (function() {
     if (result && Array.isArray(result.scopes)) {
       if (!result.scopes.length) parts.push(t('ui_client_no_limit_pressure'));
       result.scopes.forEach(function(scope) {
-        parts.push((scope.workspaceId ? t('ui_client_workspace_limit') : t('ui_client_tab_limit')) + ': ' + scope.before + ' → ' + scope.after + t('ui_client_awake_suffix') + (scope.reachedTarget ? '' : t('ui_client_target_not_reached')));
+        parts.push((scope.workspaceId ? t('ui_client_workspace_limit') : t('ui_client_tab_limit')) + t('ui_common_colon') + scope.before + ' → ' + scope.after + t('ui_client_awake_suffix') + (scope.reachedTarget ? '' : t('ui_client_target_not_reached')));
       });
     }
     return parts.length ? parts.join(t('ui_common_list_separator')) + t('ui_common_sentence_end') : fallback || t('ui_common_saved_dot');
