@@ -71,7 +71,10 @@ var legacyUi = (function() {
   }
   function favicon(url) { return chrome.runtime.getURL('_favicon/') + '?pageUrl=' + encodeURIComponent(url || '') + '&size=16'; }
   function imageSource(value) {
-    return typeof value === 'string' && (/^data:image\/(?:png|jpeg|gif|webp|x-icon|vnd\.microsoft\.icon);/i.test(value) || /^chrome-extension:\/\//.test(value) || /^https?:\/\//.test(value)) ? value : null;
+    if (typeof value !== 'string') return null;
+    if (/^data:image\/(?:png|jpeg|gif|webp|x-icon|vnd\.microsoft\.icon);/i.test(value)) return value;
+    // The page CSP admits inline images and this extension's own resources.
+    return value.indexOf(chrome.runtime.getURL('/')) === 0 ? value : null;
   }
   function appendNotice(element, text) {
     var doc = new DOMParser().parseFromString(String(text), 'text/html');
