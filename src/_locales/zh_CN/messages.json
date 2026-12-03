@@ -739,7 +739,7 @@
     "eng_keep_awake_label": { "message": "保持唤醒数量" },
     "eng_snapshot_interval_label": { "message": "快照间隔" },
     "eng_snapshot_keep_label": { "message": "快照保留数量" },
-    "eng_whole_number_range": { "message": "{{GS_SUB_0}} 必须是 {{GS_SUB_1}} 到 {{GS_SUB_2}} 之间的整数。" },
+    "eng_whole_number_range": { "message": "{{GS_SUB_0}}必须是 {{GS_SUB_1}} 到 {{GS_SUB_2}} 之间的整数。" },
     "eng_target_below_limit": { "message": "保持唤醒的标签页数必须小于上限，以免立即再次触发。" },
     "eng_invalid_theme": { "message": "主题无效。" },
     "eng_invalid_snapshot_date": { "message": "快照日期无效。" },
@@ -847,6 +847,7 @@
     "eng_snapshot_name_text": { "message": "快照名称必须为文本。" },
     "eng_snapshot_name_length": { "message": "快照名称最多可有 120 个字符。" },
     "eng_auto_snapshot_label": { "message": "自动快照 — " },
+    "eng_snapshot_label": { "message": "快照 — " },
     "eng_snapshot_deleted_summary": { "message": "快照已删除。你打开的标签页未被更改。" },
     "eng_private_history_unavailable": { "message": "隐私窗口中不支持会话历史、恢复和调试。" },
     "eng_session_id_required": { "message": "必须提供会话 ID。" },
@@ -920,5 +921,8 @@
     "ui_common_archived_tab_count_plural": { "message": "个标签页" },
     "ui_common_comma": { "message": "，" },
     "ui_common_window_label": { "message": "窗口" },
-    "ui_common_tab_label": { "message": "标签页" }
+    "ui_common_tab_label": { "message": "标签页" },
+    "eng_tab_limit_label": { "message": "标签页上限" },
+    "eng_unknown_browser_setting": { "message": "未知浏览器设置：{{GS_SUB_0}}" },
+    "eng_unknown_workspace_command": { "message": "未知工作区命令：{{GS_SUB_0}}" }
 }

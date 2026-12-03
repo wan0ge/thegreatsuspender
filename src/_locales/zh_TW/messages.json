@@ -739,7 +739,7 @@
     "eng_keep_awake_label": { "message": "保持喚醒數量" },
     "eng_snapshot_interval_label": { "message": "快照間隔" },
     "eng_snapshot_keep_label": { "message": "快照保留數量" },
-    "eng_whole_number_range": { "message": "{{GS_SUB_0}} 必須是 {{GS_SUB_1}} 到 {{GS_SUB_2}} 之間的整數。" },
+    "eng_whole_number_range": { "message": "{{GS_SUB_0}}必須是 {{GS_SUB_1}} 到 {{GS_SUB_2}} 之間的整數。" },
     "eng_target_below_limit": { "message": "保持喚醒的分頁數必須小於上限，以免立即再次觸發。" },
     "eng_invalid_theme": { "message": "主題無效。" },
     "eng_invalid_snapshot_date": { "message": "快照日期無效。" },
@@ -847,6 +847,7 @@
     "eng_snapshot_name_text": { "message": "快照名稱必須為文字。" },
     "eng_snapshot_name_length": { "message": "快照名稱最多可有 120 個字元。" },
     "eng_auto_snapshot_label": { "message": "自動快照 — " },
+    "eng_snapshot_label": { "message": "快照 — " },
     "eng_snapshot_deleted_summary": { "message": "快照已刪除。你開啟的分頁未被變更。" },
     "eng_private_history_unavailable": { "message": "私密視窗中不支援工作階段記錄、復原和除錯。" },
     "eng_session_id_required": { "message": "必須提供工作階段 ID。" },
@@ -920,5 +921,8 @@
     "ui_common_archived_tab_count_plural": { "message": "個分頁" },
     "ui_common_comma": { "message": "，" },
     "ui_common_window_label": { "message": "視窗" },
-    "ui_common_tab_label": { "message": "分頁" }
+    "ui_common_tab_label": { "message": "分頁" },
+    "eng_tab_limit_label": { "message": "分頁上限" },
+    "eng_unknown_browser_setting": { "message": "未知瀏覽器設定：{{GS_SUB_0}}" },
+    "eng_unknown_workspace_command": { "message": "未知工作區命令：{{GS_SUB_0}}" }
 }

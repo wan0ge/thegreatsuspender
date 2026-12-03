@@ -853,6 +853,7 @@
     "eng_snapshot_name_text": { "message": "Snapshot name must be text." },
     "eng_snapshot_name_length": { "message": "Snapshot names can have at most 120 characters." },
     "eng_auto_snapshot_label": { "message": "Automatic snapshot — " },
+    "eng_snapshot_label": { "message": "Snapshot — " },
     "eng_snapshot_deleted_summary": { "message": "Snapshot deleted. Your open tabs were not changed." },
     "eng_private_history_unavailable": { "message": "Session history, recovery and debugging are unavailable in private windows." },
     "eng_session_id_required": { "message": "A session ID is required." },
@@ -926,5 +927,8 @@
     "ui_common_archived_tab_count_plural": { "message": "archived tabs" },
     "ui_common_comma": { "message": ", " },
     "ui_common_window_label": { "message": "Window" },
-    "ui_common_tab_label": { "message": "Tab" }
+    "ui_common_tab_label": { "message": "Tab" },
+    "eng_tab_limit_label": { "message": "The tab limit" },
+    "eng_unknown_browser_setting": { "message": "Unknown browser setting: {{GS_SUB_0}}" },
+    "eng_unknown_workspace_command": { "message": "Unknown workspace command: {{GS_SUB_0}}" }
 }

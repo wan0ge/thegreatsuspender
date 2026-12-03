@@ -414,7 +414,7 @@ var gsWorkbench = (() => {
       throw new Error(gsBrowser.i18n.getMessage('eng_private_unavailable'));
     }
     const handler = commands.get(command);
-    if (!handler) throw new Error(`Unknown workspace command: ${command}`);
+    if (!handler) throw new Error(gsBrowser.i18n.getMessage('eng_unknown_workspace_command', [command]));
     return handler(payload || {}, sender);
   }
   function shouldPreventAutoDiscard(tab, report) {
@@ -462,7 +462,7 @@ var gsWorkbench = (() => {
     const next = { ...current, ...patch };
     for (const key of ['countEnabled', 'snapshotEnabled']) if (typeof next[key] !== 'boolean') throw new Error(gsBrowser.i18n.getMessage('eng_invalid_setting_value', [key]));
     for (const [key, minimum, maximum, label] of [
-      ['awakeLimit', 2, 10000, 'The tab limit'], ['awakeTarget', 1, 9999, gsBrowser.i18n.getMessage('eng_keep_awake_label')],
+      ['awakeLimit', 2, 10000, gsBrowser.i18n.getMessage('eng_tab_limit_label')], ['awakeTarget', 1, 9999, gsBrowser.i18n.getMessage('eng_keep_awake_label')],
       ['snapshotIntervalMinutes', 1, 43200, gsBrowser.i18n.getMessage('eng_snapshot_interval_label')], ['snapshotKeep', 1, 100, gsBrowser.i18n.getMessage('eng_snapshot_keep_label')],
     ]) if (!Number.isInteger(next[key]) || next[key] < minimum || next[key] > maximum) throw new Error(gsBrowser.i18n.getMessage('eng_whole_number_range', [label, minimum, maximum]));
     if (next.awakeTarget >= next.awakeLimit) throw new Error(gsBrowser.i18n.getMessage('eng_target_below_limit'));
@@ -799,7 +799,7 @@ var gsWorkbench = (() => {
       if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error(gsBrowser.i18n.getMessage('eng_invalid_browser_settings'));
       const old = clone(gsStorage.getSettings());
       for (const key of Object.keys(patch)) {
-        if (!Object.hasOwn(old, key)) throw new Error(`Unknown browser setting: ${key}`);
+        if (!Object.hasOwn(old, key)) throw new Error(gsBrowser.i18n.getMessage('eng_unknown_browser_setting', [key]));
         if (gsStorage.isOptionManaged(key)) throw new Error(gsBrowser.i18n.getMessage('eng_admin_controls', [key]));
       }
       const changed = Object.keys(patch).filter(key => !Object.is(old[key], patch[key]));

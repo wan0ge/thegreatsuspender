@@ -43,7 +43,7 @@ var gsWorkbenchSnapshots = (function() {
       if (label.trim().length > 120) throw new Error(gsBrowser.i18n.getMessage('eng_snapshot_name_length'));
       return label.trim();
     }
-    return (reason === 'scheduled' ? gsBrowser.i18n.getMessage('eng_auto_snapshot_label') : 'Snapshot — ') + new Date(now).toLocaleString();
+    return (reason === 'scheduled' ? gsBrowser.i18n.getMessage('eng_auto_snapshot_label') : gsBrowser.i18n.getMessage('eng_snapshot_label')) + new Date(now).toLocaleString();
   }
 
   function snapshotDue(state, now) {
