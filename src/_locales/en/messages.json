@@ -922,5 +922,7 @@
     "ui_reason_offline_protection": { "message": "Offline protection" },
     "ui_reason_state_unverified": { "message": "Tab state could not be verified" },
     "ui_reason_legacy_protected": { "message": "Protected by legacy suspension preferences." },
-    "html_tests_title": { "message": "The Great Suspender is testing" }
+    "html_tests_title": { "message": "The Great Suspender is testing" },
+    "ui_common_more_tabs": { "message": "more tabs" },
+    "ui_common_archived_tab_count_plural": { "message": "archived tabs" }
 }

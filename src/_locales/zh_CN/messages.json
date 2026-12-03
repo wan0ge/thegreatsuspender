@@ -916,5 +916,7 @@
     "ui_reason_offline_protection": { "message": "离线保护" },
     "ui_reason_state_unverified": { "message": "无法验证标签页状态" },
     "ui_reason_legacy_protected": { "message": "受旧版冻结偏好设置保护。" },
-    "html_tests_title": { "message": "The Great Suspender 正在测试" }
+    "html_tests_title": { "message": "The Great Suspender 正在测试" },
+    "ui_common_more_tabs": { "message": "个标签页" },
+    "ui_common_archived_tab_count_plural": { "message": "个标签页" }
 }

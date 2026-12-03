@@ -916,5 +916,7 @@
     "ui_reason_offline_protection": { "message": "離線保護" },
     "ui_reason_state_unverified": { "message": "無法驗證分頁狀態" },
     "ui_reason_legacy_protected": { "message": "受舊版凍結偏好設定保護。" },
-    "html_tests_title": { "message": "The Great Suspender 正在測試" }
+    "html_tests_title": { "message": "The Great Suspender 正在測試" },
+    "ui_common_more_tabs": { "message": "個分頁" },
+    "ui_common_archived_tab_count_plural": { "message": "個分頁" }
 }

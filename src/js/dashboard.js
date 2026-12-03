@@ -166,7 +166,7 @@
     var options = { allowActive: true, explicit: true, reason: 'workbench', ignoreDrafts: !!(override && override.ignoreDrafts) };
     if (action === 'archive') {
       var first = chosen || data.tabs.find(function(row) { return row.id === ids[0]; });
-      options.label = first ? tabTitle(first) + (ids.length > 1 ? C.t('d_archive_label_join') + C.plural(ids.length - 1, 'ui_common_more_tab') : '') : C.plural(ids.length, 'ui_common_archived_tab_count');
+      options.label = first ? tabTitle(first) + (ids.length > 1 ? C.t('d_archive_label_join') + C.plural(ids.length - 1, 'ui_common_more_tab', 'ui_common_more_tabs') : '') : C.plural(ids.length, 'ui_common_archived_tab_count', 'ui_common_archived_tab_count_plural');
     }
     var result = await operation('action.run', { action: action, tabIds: ids, options: options }, trigger);
     if (!result) return;
